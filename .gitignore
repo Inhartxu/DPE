@@ -1,0 +1,21 @@
+# Android / Gradle build output
+build/
+.gradle/
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing keys and secrets: NEVER commit these
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+secrets.properties
+*.p12
+
+# OS / editor files
+.DS_Store
+Thumbs.db
