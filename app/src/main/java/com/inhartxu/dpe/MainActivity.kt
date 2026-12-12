@@ -19,6 +19,7 @@ import com.inhartxu.dpe.ui.SettingsScreen
 import com.inhartxu.dpe.ui.SubjectScreen
 import com.inhartxu.dpe.ui.SubjectsScreen
 import com.inhartxu.dpe.ui.TopicScreen
+import com.inhartxu.dpe.update.UpdateCheck
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +47,9 @@ sealed interface Screen {
 @Composable
 fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
     var screen by remember { mutableStateOf<Screen>(Screen.Subjects) }
+
+    // Al abrir la app, busca una versión nueva en GitHub.
+    UpdateCheck()
 
     when (val s = screen) {
         Screen.Subjects -> SubjectsScreen(
