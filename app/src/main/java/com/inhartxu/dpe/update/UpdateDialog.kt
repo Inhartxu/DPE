@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.inhartxu.dpe.log.AppLog
 import kotlinx.coroutines.launch
 
 // Comprueba al abrir la app si hay una versión nueva y, si la hay, la muestra con sus cambios.
@@ -32,7 +33,8 @@ fun UpdateCheck() {
     LaunchedEffect(Unit) {
         release = try {
             Updater.checkForUpdate()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            AppLog.e("UPDATE", "No se pudo comprobar actualizaciones: ${e.message}", e)
             null
         }
     }
@@ -59,6 +61,7 @@ fun UpdateCheck() {
                                 Updater.downloadAndInstall(context, info)
                                 release = null
                             } catch (e: Exception) {
+                                AppLog.e("UPDATE", "Fallo al actualizar: ${e.message}", e)
                                 error = e.message ?: "Fallo desconocido"
                             } finally {
                                 busy = false

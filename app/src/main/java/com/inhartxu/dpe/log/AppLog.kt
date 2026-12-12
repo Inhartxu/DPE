@@ -1,0 +1,67 @@
+package com.inhartxu.dpe.log
+
+import android.content.Context
+import android.util.Log
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// Registro de la app: guarda mensajes y errores en un archivo dentro del móvil,
+// para poder consultarlos desde la pantalla de Logs y copiarlos.
+object AppLog {
+    private const val MAX_BYTES = 512_000L
+    private const val TAG_ROOT = "DPE"
+
+    private var file: File? = null
+    private val lock = Any()
+    private val timeFormat = SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault())
+
+    fun init(context: Context) {
+        val dir = File(context.filesDir, "logs").apply { mkdirs() }
+        file = File(dir, "dpe.log")
+
+        // Captura cualquier error no controlado y lo guarda antes de cerrar la app.
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            e("CRASH", "Error no controlado en el hilo ${thread.name}", throwable)
+            previous?.uncaughtException(thread, throwable)
+        }
+
+        i("APP", "DPE iniciada")
+    }
+
+    fun i(tag: String, message: String) = write("I", tag, message, null)
+
+    fun e(tag: String, message: String, throwable: Throwable? = null) =
+        write("E", tag, message, throwable)
+
+    fun read(): String = synchronized(lock) {
+        file?.takeIf { it.exists() }?.readText().orEmpty()
+    }
+
+    fun clear() = synchronized(lock) {
+        file?.delete()
+    }
+
+    private fun write(level: String, tag: String, message: String, throwable: Throwable?) {
+        if (level == "E") Log.e("$TAG_ROOT/$tag", message, throwable)
+        else Log.i("$TAG_ROOT/$tag", message)
+
+        val target = file ?: return
+        val line = buildString {
+            append(timeFormat.format(Date())).append(' ')
+            append(level).append('/').append(tag).append(": ").append(message)
+            if (throwable != null) append('\n').append(Log.getStackTraceString(throwable))
+            append('\n')
+        }
+
+        synchronized(lock) {
+            // Si el archivo crece demasiado, empezamos uno nuevo para no llenar el móvil.
+            if (target.exists() && target.length() > MAX_BYTES) {
+                target.delete()
+            }
+            target.appendText(line)
+        }
+    }
+}

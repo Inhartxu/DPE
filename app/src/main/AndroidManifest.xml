@@ -9,6 +9,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
+        android:name=".DpeApplication"
         android:allowBackup="true"
         android:label="DPE"
         android:supportsRtl="true"

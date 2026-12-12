@@ -5,6 +5,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.inhartxu.dpe.settings.ThemePrefs
+import com.inhartxu.dpe.settings.ThemeSettings
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,6 +25,7 @@ import androidx.compose.ui.Modifier
 import com.inhartxu.dpe.data.AppDatabase
 import com.inhartxu.dpe.data.StudyDao
 import com.inhartxu.dpe.settings.ApiKeyStore
+import com.inhartxu.dpe.ui.LogsScreen
 import com.inhartxu.dpe.ui.SettingsScreen
 import com.inhartxu.dpe.ui.SubjectScreen
 import com.inhartxu.dpe.ui.SubjectsScreen
@@ -42,10 +53,54 @@ sealed interface Screen {
     data class Subject(val subjectId: Long) : Screen
     data class Topic(val subjectId: Long, val topicId: Long) : Screen
     data object Settings : Screen
+    data object Logs : Screen
+}
+
+// Aplica el aspecto elegido en Ajustes (colores y tamaño de letra) a toda la app.
+@Composable
+fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
+    val context = LocalContext.current
+    val themePrefs = remember { ThemePrefs(context) }
+    var theme by remember { mutableStateOf(themePrefs.load()) }
+    val baseDensity = LocalDensity.current
+
+    val scheme = lightColorScheme(
+        background = Color(theme.background),
+        surface = Color(theme.background),
+        onBackground = Color(theme.text),
+        onSurface = Color(theme.text),
+    )
+
+    MaterialTheme(colorScheme = scheme) {
+        CompositionLocalProvider(
+            LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * theme.fontScale),
+        ) {
+            Surface(
+                Modifier.fillMaxSize(),
+                color = Color(theme.background),
+                contentColor = Color(theme.text),
+            ) {
+                AppScreens(
+                    dao = dao,
+                    keys = keys,
+                    theme = theme,
+                    onThemeChange = { newTheme ->
+                        theme = newTheme
+                        themePrefs.save(newTheme)
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable
-fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
+private fun AppScreens(
+    dao: StudyDao,
+    keys: ApiKeyStore,
+    theme: ThemeSettings,
+    onThemeChange: (ThemeSettings) -> Unit,
+) {
     var screen by remember { mutableStateOf<Screen>(Screen.Subjects) }
 
     // Al abrir la app, busca una versión nueva en GitHub.
@@ -71,7 +126,11 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
         )
         Screen.Settings -> SettingsScreen(
             keys = keys,
+            theme = theme,
+            onThemeChange = onThemeChange,
             onBack = { screen = Screen.Subjects },
+            onLogs = { screen = Screen.Logs },
         )
+        Screen.Logs -> LogsScreen(onBack = { screen = Screen.Settings })
     }
 }

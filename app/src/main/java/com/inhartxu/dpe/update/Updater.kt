@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.inhartxu.dpe.BuildConfig
+import com.inhartxu.dpe.log.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -43,6 +44,7 @@ object Updater {
         }
 
         val tag = json.optString("tag_name").removePrefix("v")
+        AppLog.i("UPDATE", "Última versión publicada: $tag (instalada: ${BuildConfig.VERSION_NAME})")
         if (tag.isBlank() || !isNewer(tag, BuildConfig.VERSION_NAME)) return@withContext null
 
         val assets = json.optJSONArray("assets") ?: return@withContext null
@@ -65,7 +67,10 @@ object Updater {
 
         val request = Request.Builder().url(release.apkUrl).build()
         http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("No se pudo descargar la actualización (${response.code})")
+            if (!response.isSuccessful) {
+                AppLog.e("UPDATE", "Descarga fallida: código ${response.code}")
+                error("No se pudo descargar la actualización (${response.code})")
+            }
             apkFile.outputStream().use { out -> response.body!!.byteStream().copyTo(out) }
         }
 

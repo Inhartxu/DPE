@@ -31,8 +31,10 @@ import com.inhartxu.dpe.ai.GeminiClient
 import com.inhartxu.dpe.data.StudyDao
 import com.inhartxu.dpe.data.Subject
 import com.inhartxu.dpe.data.Topic
+import com.inhartxu.dpe.log.AppLog
 import com.inhartxu.dpe.ocr.TextScanner
 import com.inhartxu.dpe.settings.ApiKeyStore
+import com.inhartxu.dpe.settings.ThemeSettings
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -52,7 +54,7 @@ fun SubjectsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text("Asignaturas", style = MaterialTheme.typography.headlineMedium)
-            TextButton(onClick = onSettings) { Text("Ajustes") }
+            TextButton(onClick = onSettings) { Text("⚙", style = MaterialTheme.typography.headlineSmall) }
         }
 
         TextField(
@@ -171,6 +173,7 @@ fun TopicScreen(
                         dao.updateTopic(topic.copy(scannedText = listOf(topic.scannedText, text).filter { it.isNotBlank() }.joinToString("\n\n")))
                         message = "Texto guardado."
                     } catch (e: Exception) {
+                        AppLog.e("OCR", "No se pudo leer la foto: ${e.message}", e)
                         message = "No se pudo leer la foto: ${e.message}"
                     } finally {
                         busy = false
@@ -203,6 +206,7 @@ fun TopicScreen(
                             dao.updateTopic(topic.copy(summary = summary))
                             message = null
                         } catch (e: Exception) {
+                            AppLog.e("GEMINI", "Fallo al resumir: ${e.message}", e)
                             message = e.message
                         } finally {
                             busy = false
@@ -242,6 +246,7 @@ fun TopicScreen(
                     try {
                         answer = GeminiClient.ask(key, topic.scannedText, topic.summary, q)
                     } catch (e: Exception) {
+                        AppLog.e("GEMINI", "Fallo al preguntar: ${e.message}", e)
                         answer = "Error: ${e.message}"
                     } finally {
                         busy = false
@@ -255,9 +260,18 @@ fun TopicScreen(
 }
 
 @Composable
-fun SettingsScreen(keys: ApiKeyStore, onBack: () -> Unit) {
+fun SettingsScreen(
+    keys: ApiKeyStore,
+    theme: ThemeSettings,
+    onThemeChange: (ThemeSettings) -> Unit,
+    onBack: () -> Unit,
+    onLogs: () -> Unit,
+) {
     var key by remember { mutableStateOf(keys.geminiKey.orEmpty()) }
     var saved by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    var connectionStatus by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     Column(Modifier.padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Volver") }
@@ -280,5 +294,35 @@ fun SettingsScreen(keys: ApiKeyStore, onBack: () -> Unit) {
             modifier = Modifier.padding(vertical = 8.dp),
         ) { Text("Guardar") }
         if (saved) Text("Clave guardada.")
+
+        Button(
+            enabled = !checking && key.isNotBlank(),
+            onClick = {
+                checking = true
+                connectionStatus = "Comprobando..."
+                scope.launch {
+                    connectionStatus = try {
+                        val reply = GeminiClient.ping(key.trim())
+                        AppLog.i("GEMINI", "Comprobación correcta: ${reply.take(50)}")
+                        "Conexión correcta. Gemini respondió: ${reply.trim()}"
+                    } catch (e: Exception) {
+                        AppLog.e("GEMINI", "Comprobación fallida: ${e.message}", e)
+                        "Error de conexión: ${e.message}"
+                    } finally {
+                        checking = false
+                    }
+                }
+            },
+            modifier = Modifier.padding(top = 8.dp),
+        ) { Text("Comprobar conexión") }
+        connectionStatus?.let { Text(it, Modifier.padding(top = 8.dp)) }
+
+        ThemeSection(
+            theme = theme,
+            onChange = onThemeChange,
+            onReset = { onThemeChange(ThemeSettings()) },
+        )
+
+        Button(onClick = onLogs, modifier = Modifier.padding(top = 24.dp)) { Text("Logs") }
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.inhartxu.dpe.log.AppLog
 import java.io.File
 
 // Vista de cámara para escanear apuntes. La foto se guarda en caché solo mientras
@@ -97,6 +98,7 @@ fun CameraScreen(onPhotoTaken: (File) -> Unit, onCancel: () -> Unit) {
                         }
 
                         override fun onError(exception: ImageCaptureException) {
+                            AppLog.e("CAMERA", "No se pudo tomar la foto: ${exception.message}", exception)
                             photo.delete()
                             onCancel()
                         }

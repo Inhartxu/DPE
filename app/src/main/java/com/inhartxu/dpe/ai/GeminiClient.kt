@@ -1,5 +1,6 @@
 package com.inhartxu.dpe.ai
 
+import com.inhartxu.dpe.log.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -13,13 +14,16 @@ import java.util.concurrent.TimeUnit
 // Cliente de la API de Gemini. Usa la clave que el usuario introduce en Ajustes.
 // Si el modelo deja de estar disponible, cámbialo aquí (revisa los modelos vigentes en ai.google.dev).
 object GeminiClient {
-    private const val MODEL = "gemini-2.0-flash"
+    private const val MODEL = "gemini-3.8-flash"
     private const val ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
 
     private val http = OkHttpClient.Builder()
         .callTimeout(60, TimeUnit.SECONDS)
         .build()
     private val jsonType = "application/json".toMediaType()
+
+    // Prueba rápida para comprobar que la clave funciona. Devuelve la respuesta del modelo.
+    suspend fun ping(apiKey: String): String = generate(apiKey, "Responde solo con la palabra OK.")
 
     suspend fun summarize(apiKey: String, notes: String): String =
         generate(
@@ -55,7 +59,10 @@ object GeminiClient {
 
             http.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
-                if (!response.isSuccessful) error("Error de Gemini ${response.code}: $text")
+                if (!response.isSuccessful) {
+                    AppLog.e("GEMINI", "Respuesta ${response.code}: ${text.take(300)}")
+                    error("Error de Gemini ${response.code}: $text")
+                }
                 JSONObject(text)
                     .getJSONArray("candidates")
                     .getJSONObject(0)
