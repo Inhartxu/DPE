@@ -5,6 +5,8 @@ on:
   push:
     tags:
       - "v*.*.*"
+  # Lanzamiento manual: usa la versión de app/build.gradle.kts
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -27,14 +29,17 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Comprobar que la etiqueta coincide con la versión de la app
+      - name: Calcular versión de la release
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
           VERSION=$(grep 'appVersionName = ' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
-          if [ "$TAG" != "$VERSION" ]; then
-            echo "La etiqueta ($TAG) no coincide con appVersionName ($VERSION)."
-            exit 1
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME#v}"
+            if [ "$TAG" != "$VERSION" ]; then
+              echo "La etiqueta ($TAG) no coincide con appVersionName ($VERSION)."
+              exit 1
+            fi
           fi
+          echo "RELEASE_TAG=v$VERSION" >> "$GITHUB_ENV"
 
       - name: Recuperar la clave de firma desde secretos
         env:
@@ -53,9 +58,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "DPE-${GITHUB_REF_NAME}.apk"
-          gh release create "$GITHUB_REF_NAME" "DPE-${GITHUB_REF_NAME}.apk" \
-            --title "DPE $GITHUB_REF_NAME" \
+          cp app/build/outputs/apk/release/app-release.apk "DPE-${RELEASE_TAG}.apk"
+          gh release create "$RELEASE_TAG" "DPE-${RELEASE_TAG}.apk" \
+            --target "$GITHUB_SHA" \
+            --title "DPE $RELEASE_TAG" \
             --generate-notes
 
       - name: Borrar la clave temporal
