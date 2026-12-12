@@ -1,6 +1,9 @@
 package com.inhartxu.dpe.ui
 
 import android.content.ClipData
+import android.content.Intent
+import androidx.core.content.FileProvider
+import java.io.File
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Column
@@ -49,6 +52,32 @@ fun LogsScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Borrar") }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Button(
+                onClick = {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, AppLog.read())
+                    }
+                    context.startActivity(Intent.createChooser(send, "Compartir logs"))
+                },
+            ) { Text("Compartir texto") }
+            Button(
+                onClick = {
+                    val dir = File(context.cacheDir, "logs").apply { mkdirs() }
+                    val csv = File(dir, "dpe-logs.csv").apply { writeText(AppLog.readCsv()) }
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", csv)
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/csv"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(Intent.createChooser(send, "Compartir CSV"))
+                },
+                modifier = Modifier.padding(start = 8.dp),
+            ) { Text("Compartir CSV") }
         }
 
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 12.dp)) {

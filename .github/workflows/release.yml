@@ -52,7 +52,7 @@ jobs:
           DPE_KEYSTORE_PASSWORD: ${{ secrets.DPE_KEYSTORE_PASSWORD }}
           DPE_KEY_ALIAS: ${{ secrets.DPE_KEY_ALIAS }}
           DPE_KEY_PASSWORD: ${{ secrets.DPE_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease --no-daemon
+        run: gradle :app:assembleRelease --build-cache --parallel
 
       - name: Publicar release con el APK
         env:

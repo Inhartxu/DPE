@@ -23,3 +23,7 @@ Todas las versiones deben firmarse con la **misma clave**. La clave nunca se sub
 ## Estado
 
 Proyecto en desarrollo.
+
+## Copyright
+
+© 2026 Inhartxu. Todos los derechos reservados. La aplicación no puede comercializarse ni venderse. Consulta el archivo [LICENSE](LICENSE).

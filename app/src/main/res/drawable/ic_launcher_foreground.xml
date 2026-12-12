@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Libros apilados en colores -->
+    <path android:fillColor="#E53935" android:pathData="M26,64h56v6h-56z" />
+    <path android:fillColor="#FFB300" android:pathData="M26,70h56v6h-56z" />
+    <path android:fillColor="#43A047" android:pathData="M26,76h56v6h-56z" />
+    <path android:fillColor="#FF7043" android:pathData="M26,82h56v4h-56z" />
+
+    <!-- Letras D, P, E en blanco -->
+    <path
+        android:pathData="M33,38 L33,60 L38,60 C44,60 44,38 38,38 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M49,60 L49,38 L56,38 C62,38 62,49 56,49 L49,49"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M65,38 L65,60 M65,38 L76,38 M65,49 L74,49 M65,60 L76,60"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

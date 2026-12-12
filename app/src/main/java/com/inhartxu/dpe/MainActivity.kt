@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import com.inhartxu.dpe.data.AppDatabase
 import com.inhartxu.dpe.data.StudyDao
 import com.inhartxu.dpe.settings.ApiKeyStore
+import com.inhartxu.dpe.ui.AboutScreen
+import com.inhartxu.dpe.ui.ApiKeyScreen
 import com.inhartxu.dpe.ui.LogsScreen
 import com.inhartxu.dpe.ui.SettingsScreen
 import com.inhartxu.dpe.ui.SubjectScreen
@@ -54,6 +56,8 @@ sealed interface Screen {
     data class Topic(val subjectId: Long, val topicId: Long) : Screen
     data object Settings : Screen
     data object Logs : Screen
+    data object About : Screen
+    data object ApiKey : Screen
 }
 
 // Aplica el aspecto elegido en Ajustes (colores y tamaño de letra) a toda la app.
@@ -130,7 +134,11 @@ private fun AppScreens(
             onThemeChange = onThemeChange,
             onBack = { screen = Screen.Subjects },
             onLogs = { screen = Screen.Logs },
+            onAbout = { screen = Screen.About },
+            onApiKey = { screen = Screen.ApiKey },
         )
         Screen.Logs -> LogsScreen(onBack = { screen = Screen.Settings })
+        Screen.About -> AboutScreen(onBack = { screen = Screen.Settings })
+        Screen.ApiKey -> ApiKeyScreen(keys = keys, onBack = { screen = Screen.Settings })
     }
 }

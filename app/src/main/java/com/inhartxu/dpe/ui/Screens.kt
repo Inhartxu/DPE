@@ -266,56 +266,13 @@ fun SettingsScreen(
     onThemeChange: (ThemeSettings) -> Unit,
     onBack: () -> Unit,
     onLogs: () -> Unit,
+    onAbout: () -> Unit,
+    onApiKey: () -> Unit,
 ) {
-    var key by remember { mutableStateOf(keys.geminiKey.orEmpty()) }
-    var saved by remember { mutableStateOf(false) }
-    var checking by remember { mutableStateOf(false) }
-    var connectionStatus by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-
     Column(Modifier.padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Volver") }
         Text("Ajustes", style = MaterialTheme.typography.headlineMedium)
-        Text("Clave de API de Gemini. Se guarda cifrada en este móvil.", Modifier.padding(vertical = 8.dp))
-        TextField(
-            value = key,
-            onValueChange = {
-                key = it
-                saved = false
-            },
-            label = { Text("Clave de Gemini") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
-            onClick = {
-                keys.geminiKey = key.trim()
-                saved = true
-            },
-            modifier = Modifier.padding(vertical = 8.dp),
-        ) { Text("Guardar") }
-        if (saved) Text("Clave guardada.")
-
-        Button(
-            enabled = !checking && key.isNotBlank(),
-            onClick = {
-                checking = true
-                connectionStatus = "Comprobando..."
-                scope.launch {
-                    connectionStatus = try {
-                        val reply = GeminiClient.ping(key.trim())
-                        AppLog.i("GEMINI", "Comprobación correcta: ${reply.take(50)}")
-                        "Conexión correcta. Gemini respondió: ${reply.trim()}"
-                    } catch (e: Exception) {
-                        AppLog.e("GEMINI", "Comprobación fallida: ${e.message}", e)
-                        "Error de conexión: ${e.message}"
-                    } finally {
-                        checking = false
-                    }
-                }
-            },
-            modifier = Modifier.padding(top = 8.dp),
-        ) { Text("Comprobar conexión") }
-        connectionStatus?.let { Text(it, Modifier.padding(top = 8.dp)) }
+        Button(onClick = onApiKey, modifier = Modifier.padding(top = 16.dp)) { Text("Clave de API de Gemini") }
 
         ThemeSection(
             theme = theme,
@@ -323,6 +280,7 @@ fun SettingsScreen(
             onReset = { onThemeChange(ThemeSettings()) },
         )
 
-        Button(onClick = onLogs, modifier = Modifier.padding(top = 24.dp)) { Text("Logs") }
+        Button(onClick = onAbout, modifier = Modifier.padding(top = 24.dp)) { Text("Acerca de") }
+        Button(onClick = onLogs, modifier = Modifier.padding(top = 8.dp)) { Text("Logs") }
     }
 }
