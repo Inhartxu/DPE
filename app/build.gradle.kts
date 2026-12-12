@@ -28,7 +28,7 @@ android {
             if (ksPath != null) {
                 storeFile = file(ksPath)
                 storePassword = System.getenv("DPE_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("DPE_KEY_ALIAS")
+                keyAlias = System.getenv("DPE_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "dpe"
                 keyPassword = System.getenv("DPE_KEY_PASSWORD")
             }
         }
