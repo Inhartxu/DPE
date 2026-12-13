@@ -37,6 +37,7 @@ import com.inhartxu.dpe.ui.GalleryBackground
 import com.inhartxu.dpe.ui.HalloweenBackground
 import com.inhartxu.dpe.ui.HoneycombBackground
 import com.inhartxu.dpe.ui.LocalBoxedButtons
+import com.inhartxu.dpe.ui.LocalButtonColor
 import com.inhartxu.dpe.ui.ApiKeyScreen
 import com.inhartxu.dpe.ui.LogsScreen
 import com.inhartxu.dpe.ui.SettingsScreen
@@ -92,8 +93,9 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
         onBackground = Color(theme.text),
         onSurface = Color(theme.text),
         // Con cuadraditos, el botón lleva el color elegido. Sin ellos, el fondo es transparente y el texto, el color de letra.
-        primary = if (theme.boxedButtons) buttonColor else Color.Transparent,
-        onPrimary = if (theme.boxedButtons) onButton else Color(theme.text),
+        // Sin cuadraditos, el color principal es el de letra, así los botones de texto siguen leyéndose.
+        primary = if (theme.boxedButtons) buttonColor else Color(theme.text),
+        onPrimary = if (theme.boxedButtons) onButton else Color(theme.background),
         primaryContainer = if (theme.boxedButtons) buttonColor else Color.Transparent,
         onPrimaryContainer = if (theme.boxedButtons) onButton else Color(theme.text),
         // Sin cuadraditos, los bordes de los botones con contorno (como Reiniciar) toman el color de letra.
@@ -112,6 +114,7 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
         CompositionLocalProvider(
             LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * theme.fontScale),
             LocalBoxedButtons provides theme.boxedButtons,
+            LocalButtonColor provides Color(theme.buttonColor),
         ) {
             Surface(
                 Modifier.fillMaxSize(),

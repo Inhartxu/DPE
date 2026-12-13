@@ -676,17 +676,21 @@ private fun SubjectsPage(
             Text(
                 homeTitle,
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.clickable {
-                    titleDraft = homeTitle
-                    editingTitle = true
-                },
+                color = highlightTextColor(),
+                modifier = Modifier
+                    .clickable {
+                        titleDraft = homeTitle
+                        editingTitle = true
+                    }
+                    .highlightBox(),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (course.isNotBlank()) {
                     Text(
                         course,
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(end = 8.dp),
+                        color = highlightTextColor(),
+                        modifier = Modifier.highlightBox().padding(end = 8.dp),
                     )
                 }
                 // Al pulsar el icono se elige el curso.

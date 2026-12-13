@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -131,7 +132,8 @@ fun StudyTimer(modifier: Modifier = Modifier) {
             Text(
                 "Toca el círculo para elegir el tiempo",
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp),
+                color = highlightTextColor(),
+                modifier = Modifier.padding(top = 4.dp).highlightBox(),
             )
         }
 
@@ -141,9 +143,16 @@ fun StudyTimer(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val btn = LocalButtonColor.current
+            val onBtn = contrastOn(btn)
             Button(
                 enabled = remaining > 0,
-                modifier = Modifier.plainButtonBorder(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = btn,
+                    contentColor = onBtn,
+                    disabledContainerColor = btn.copy(alpha = 0.4f),
+                    disabledContentColor = onBtn.copy(alpha = 0.5f),
+                ),
                 onClick = {
                     finished = false
                     running = !running
@@ -157,6 +166,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
                     finished = false
                 },
                 shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = btn, contentColor = onBtn),
             ) { Text("Reiniciar") }
         }
 

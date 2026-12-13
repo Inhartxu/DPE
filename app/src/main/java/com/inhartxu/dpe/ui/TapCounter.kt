@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,12 +35,17 @@ fun TapCounter(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val btn = LocalButtonColor.current
+            val onBtn = contrastOn(btn)
             Button(
                 onClick = { count += 1 },
                 shape = RoundedCornerShape(50),
-                modifier = Modifier.plainButtonBorder(RoundedCornerShape(50)),
+                colors = ButtonDefaults.buttonColors(containerColor = btn, contentColor = onBtn),
             ) { Text("Pulsa aquí") }
-            TextButton(onClick = { count = 0 }, modifier = Modifier.plainButtonBorder()) { Text("Poner a 0") }
+            TextButton(
+                onClick = { count = 0 },
+                colors = ButtonDefaults.textButtonColors(containerColor = btn, contentColor = onBtn),
+            ) { Text("Poner a 0") }
         }
     }
 }
