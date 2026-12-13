@@ -2,6 +2,7 @@ package com.inhartxu.dpe.data
 
 import android.content.Context
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Database
 import androidx.room.Insert
 import androidx.room.Query
@@ -29,6 +30,16 @@ interface StudyDao {
 
     @Update
     suspend fun updateTopic(topic: Topic)
+
+    @Delete
+    suspend fun deleteTopic(topic: Topic)
+
+    @Update
+    suspend fun updateSubject(subject: Subject)
+
+    // Al borrar una asignatura se borran también sus temas (ON DELETE CASCADE).
+    @Delete
+    suspend fun deleteSubject(subject: Subject)
 }
 
 // Base de datos local. Las actualizaciones de la app no la borran; las migraciones

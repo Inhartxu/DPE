@@ -15,10 +15,18 @@ data class ThemeSettings(
     }
 }
 
+// Fondos claros y suaves primero; los oscuros al final.
 val backgroundPresets = listOf(
     "Blanco" to 0xFFFFFFFFL,
     "Crema" to 0xFFFFF8E7L,
-    "Gris" to 0xFF2B2B2BL,
+    "Lila" to 0xFFF3E8FFL,
+    "Lila suave" to 0xFFEDE4F7L,
+    "Azul claro" to 0xFFE3F2FDL,
+    "Verde menta" to 0xFFE8F5E9L,
+    "Rosa" to 0xFFFCE4ECL,
+    "Melocotón" to 0xFFFFF0E0L,
+    "Gris claro" to 0xFFECEFF1L,
+    "Gris oscuro" to 0xFF2B2B2BL,
     "Negro" to 0xFF000000L,
 )
 

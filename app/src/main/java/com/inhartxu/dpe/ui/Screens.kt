@@ -1,22 +1,24 @@
 package com.inhartxu.dpe.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -27,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +45,30 @@ import com.inhartxu.dpe.settings.ThemeSettings
 import kotlinx.coroutines.launch
 import java.io.File
 
+// Barra que aparece cuando hay elementos seleccionados.
+@Composable
+private fun SelectionBar(
+    count: Int,
+    onRename: (() -> Unit)?,
+    onDelete: () -> Unit,
+    onCancel: () -> Unit,
+    extra: @Composable () -> Unit = {},
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("$count seleccionado(s)", Modifier.padding(end = 8.dp))
+        extra()
+        if (onRename != null) TextButton(onClick = onRename) { Text("Renombrar") }
+        TextButton(onClick = onDelete) { Text("Eliminar") }
+        TextButton(onClick = onCancel) { Text("Cancelar") }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SubjectsScreen(
     dao: StudyDao,
@@ -51,6 +78,86 @@ fun SubjectsScreen(
     val scope = rememberCoroutineScope()
     val subjects by dao.subjects().collectAsState(initial = emptyList())
     var newName by remember { mutableStateOf("") }
+    var showCreate by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<Long>()) }
+    var renaming by remember { mutableStateOf<Subject?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    fun toggle(id: Long) {
+        selected = if (id in selected) selected - id else selected + id
+    }
+
+    val selectionMode = selected.isNotEmpty()
+    val chosen = subjects.filter { it.id in selected }
+    val single = chosen.singleOrNull()
+
+    renaming?.let { subject ->
+        ItemActionsDialog(
+            name = subject.name,
+            onRename = { newText ->
+                scope.launch { dao.updateSubject(subject.copy(name = newText)) }
+                renaming = null
+                selected = emptySet()
+            },
+            onDelete = {},
+            onDismiss = { renaming = null },
+            startWith = ItemAction.Rename,
+        )
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("¿Eliminar ${chosen.size} asignatura(s)?") },
+            text = { Text("Se borrarán también sus temas. No se puede deshacer.") },
+            confirmButton = {
+                Button(onClick = {
+                    val toDelete = chosen
+                    scope.launch { toDelete.forEach { dao.deleteSubject(it) } }
+                    selected = emptySet()
+                    confirmDelete = false
+                }) { Text("Sí, eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("No") }
+            },
+        )
+    }
+
+    // Ventana para escribir el nombre de una asignatura nueva.
+    if (showCreate) {
+        AlertDialog(
+            onDismissRequest = {
+                showCreate = false
+                newName = ""
+            },
+            title = { Text("Nueva asignatura") },
+            text = {
+                TextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    label = { Text("Nombre") },
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = newName.isNotBlank(),
+                    onClick = {
+                        val name = newName.trim()
+                        newName = ""
+                        showCreate = false
+                        scope.launch { dao.insertSubject(Subject(name = name)) }
+                    },
+                ) { Text("Crear") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showCreate = false
+                    newName = ""
+                }) { Text("Cancelar") }
+            },
+        )
+    }
 
     Column(Modifier.padding(16.dp)) {
         Row(
@@ -61,33 +168,35 @@ fun SubjectsScreen(
             TextButton(onClick = onSettings) { Text("⚙", style = MaterialTheme.typography.headlineSmall) }
         }
 
-        TextField(
-            value = newName,
-            onValueChange = { newName = it },
-            label = { Text("Nueva asignatura") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
-            onClick = {
-                if (newName.isNotBlank()) {
-                    val name = newName.trim()
-                    newName = ""
-                    scope.launch { dao.insertSubject(Subject(name = name)) }
-                }
-            },
-            modifier = Modifier.padding(vertical = 8.dp),
-        ) { Text("Crear asignatura") }
+        if (selectionMode) {
+            SelectionBar(
+                count = selected.size,
+                onRename = if (single != null) ({ renaming = single }) else null,
+                onDelete = { confirmDelete = true },
+                onCancel = { selected = emptySet() },
+            )
+        }
 
-        // Asignaturas en una línea horizontal, cada una en un bloque redondeado.
+        // Asignaturas en una línea horizontal, y al final el botón + para crear una nueva.
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(top = 12.dp),
         ) {
             items(subjects) { subject ->
+                val isSelected = subject.id in selected
                 Surface(
-                    onClick = { onOpenSubject(subject.id) },
+                    modifier = Modifier.tapOrHold(
+                        onTap = {
+                            if (selectionMode) toggle(subject.id) else onOpenSubject(subject.id)
+                        },
+                        onHold = { toggle(subject.id) },
+                    ),
                     shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    },
                     tonalElevation = 2.dp,
                 ) {
                     Text(
@@ -98,13 +207,30 @@ fun SubjectsScreen(
                     )
                 }
             }
+            item {
+                Surface(
+                    onClick = { showCreate = true },
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    tonalElevation = 2.dp,
+                ) {
+                    Text(
+                        "+",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    )
+                }
+            }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun SubjectScreen(
     dao: StudyDao,
+    keys: ApiKeyStore,
     subjectId: Long,
     onOpenTopic: (Long) -> Unit,
     onBack: () -> Unit,
@@ -112,6 +238,76 @@ fun SubjectScreen(
     val scope = rememberCoroutineScope()
     val topics by dao.topicsOf(subjectId).collectAsState(initial = emptyList())
     var newTitle by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf(setOf<Long>()) }
+    var renaming by remember { mutableStateOf<Topic?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun toggle(id: Long) {
+        selected = if (id in selected) selected - id else selected + id
+    }
+
+    val selectionMode = selected.isNotEmpty()
+    val chosen = topics.filter { it.id in selected }
+    val single = chosen.singleOrNull()
+
+    fun summarizeForExam(apiKey: String) {
+        val withText = chosen.filter { it.scannedText.isNotBlank() }
+        if (withText.isEmpty()) {
+            message = "Los temas seleccionados todavía no tienen texto escaneado."
+            return
+        }
+        busy = true
+        scope.launch {
+            try {
+                val notes = withText.joinToString("\n\n") { "## ${it.title}\n${it.scannedText}" }
+                val summary = GeminiClient.summarizeForExam(apiKey, notes)
+                val title = ("Examen: " + withText.joinToString(", ") { it.title }).take(60)
+                dao.insertTopic(Topic(subjectId = subjectId, title = title, scannedText = notes, summary = summary))
+                selected = emptySet()
+                message = "Resumen para el examen creado. Lo tienes en la lista de temas."
+            } catch (e: Exception) {
+                AppLog.e("GEMINI", "Fallo al resumir para el examen: ${e.message}", e)
+                message = "No se pudo resumir: ${e.message}"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    renaming?.let { topic ->
+        ItemActionsDialog(
+            name = topic.title,
+            onRename = { newText ->
+                scope.launch { dao.updateTopic(topic.copy(title = newText)) }
+                renaming = null
+                selected = emptySet()
+            },
+            onDelete = {},
+            onDismiss = { renaming = null },
+            startWith = ItemAction.Rename,
+        )
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("¿Eliminar ${chosen.size} tema(s)?") },
+            text = { Text("No se puede deshacer.") },
+            confirmButton = {
+                Button(onClick = {
+                    val toDelete = chosen
+                    scope.launch { toDelete.forEach { dao.deleteTopic(it) } }
+                    selected = emptySet()
+                    confirmDelete = false
+                }) { Text("Sí, eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("No") }
+            },
+        )
+    }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Asignaturas") }
@@ -134,6 +330,31 @@ fun SubjectScreen(
             modifier = Modifier.padding(vertical = 8.dp),
         ) { Text("Crear tema") }
 
+        if (selectionMode) {
+            SelectionBar(
+                count = selected.size,
+                onRename = if (single != null) ({ renaming = single }) else null,
+                onDelete = { confirmDelete = true },
+                onCancel = { selected = emptySet() },
+                extra = {
+                    Button(
+                        enabled = !busy,
+                        onClick = {
+                            val key = keys.geminiKey
+                            if (key.isNullOrBlank()) {
+                                message = "Añade tu clave de Gemini en Ajustes."
+                            } else {
+                                summarizeForExam(key)
+                            }
+                        },
+                    ) { Text("Resumir para el examen") }
+                },
+            )
+        }
+
+        if (busy) CircularProgressIndicator(Modifier.padding(top = 8.dp))
+        message?.let { Text(it, Modifier.padding(top = 8.dp)) }
+
         // Panel redondeado un poco más oscuro que el fondo, con todos los temas dentro.
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -143,16 +364,42 @@ fun SubjectScreen(
                 .weight(1f)
                 .padding(top = 12.dp),
         ) {
-            LazyColumn(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                items(topics) { topic ->
-                    Text(
-                        topic.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenTopic(topic.id) }
-                            .padding(vertical = 14.dp),
-                    )
+            // Temas en bloques redondeados: de izquierda a derecha y bajando al llenarse la línea.
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(12.dp),
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    topics.forEach { topic ->
+                        val isSelected = topic.id in selected
+                        Surface(
+                            modifier = Modifier.tapOrHold(
+                                onTap = {
+                                    if (selectionMode) toggle(topic.id) else onOpenTopic(topic.id)
+                                },
+                                onHold = { toggle(topic.id) },
+                            ),
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.tertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.primaryContainer
+                            },
+                            tonalElevation = 2.dp,
+                        ) {
+                            Text(
+                                topic.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

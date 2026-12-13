@@ -125,6 +125,7 @@ private fun AppScreens(
         )
         is Screen.Subject -> SubjectScreen(
             dao = dao,
+            keys = keys,
             subjectId = s.subjectId,
             onOpenTopic = { screen = Screen.Topic(s.subjectId, it) },
             onBack = { screen = Screen.Subjects },

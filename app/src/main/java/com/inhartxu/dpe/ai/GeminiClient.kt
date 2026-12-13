@@ -40,6 +40,15 @@ object GeminiClient {
                 "Usa puntos clave y destaca lo importante.\n\n$notes",
         )
 
+    // Resumen pensado para preparar un examen a partir de varios temas.
+    suspend fun summarizeForExam(apiKey: String, notes: String): String =
+        generate(
+            apiKey,
+            "Eres un profesor que prepara a un estudiante para un examen. Con estos apuntes, " +
+                "escribe en español un resumen para estudiar: ideas clave, definiciones, fórmulas o " +
+                "pasos importantes, y al final 5 posibles preguntas de examen con su respuesta.\n\n$notes",
+        )
+
     suspend fun ask(apiKey: String, notes: String, summary: String, question: String): String =
         generate(
             apiKey,
