@@ -1,7 +1,8 @@
 package com.inhartxu.dpe.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,8 @@ import com.inhartxu.dpe.settings.fontPresets
 import com.inhartxu.dpe.settings.textPresets
 
 // Opciones de aspecto: fondo, color de letra, tamaño de letra y restablecer.
+// Los botones pasan a otra línea si no caben, para que no se deformen.
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ThemeSection(
     theme: ThemeSettings,
@@ -25,7 +28,7 @@ fun ThemeSection(
         Text("Aspecto", style = MaterialTheme.typography.titleMedium)
 
         Text("Fondo", Modifier.padding(top = 8.dp))
-        Row {
+        FlowRow {
             backgroundPresets.forEach { (name, color) ->
                 Button(
                     onClick = { onChange(theme.copy(background = color)) },
@@ -35,7 +38,7 @@ fun ThemeSection(
         }
 
         Text("Color de letra", Modifier.padding(top = 8.dp))
-        Row {
+        FlowRow {
             textPresets.forEach { (name, color) ->
                 Button(
                     onClick = { onChange(theme.copy(text = color)) },
@@ -45,7 +48,7 @@ fun ThemeSection(
         }
 
         Text("Tamaño de letra", Modifier.padding(top = 8.dp))
-        Row {
+        FlowRow {
             fontPresets.forEach { (name, scale) ->
                 Button(
                     onClick = { onChange(theme.copy(fontScale = scale)) },

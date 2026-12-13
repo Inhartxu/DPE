@@ -269,10 +269,13 @@ fun SettingsScreen(
     onAbout: () -> Unit,
     onApiKey: () -> Unit,
 ) {
-    Column(Modifier.padding(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Volver") }
         Text("Ajustes", style = MaterialTheme.typography.headlineMedium)
-        Button(onClick = onApiKey, modifier = Modifier.padding(top = 16.dp)) { Text("Clave de API de Gemini") }
+
+        // Logs arriba para que siempre se vea, sin tener que hacer scroll.
+        Button(onClick = onLogs, modifier = Modifier.padding(top = 12.dp)) { Text("Logs") }
+        Button(onClick = onApiKey, modifier = Modifier.padding(top = 8.dp)) { Text("Clave de API de Gemini") }
 
         ThemeSection(
             theme = theme,
@@ -281,6 +284,5 @@ fun SettingsScreen(
         )
 
         Button(onClick = onAbout, modifier = Modifier.padding(top = 24.dp)) { Text("Acerca de") }
-        Button(onClick = onLogs, modifier = Modifier.padding(top = 8.dp)) { Text("Logs") }
     }
 }

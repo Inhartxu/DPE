@@ -22,8 +22,11 @@ object GeminiClient {
     // se reintenta unas cuantas veces antes de avisar al usuario.
     private const val MAX_ATTEMPTS = 3
 
+    // Respuestas largas (textos de varias páginas) pueden tardar bastante: damos más margen.
     private val http = OkHttpClient.Builder()
-        .callTimeout(90, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(180, TimeUnit.SECONDS)
+        .callTimeout(240, TimeUnit.SECONDS)
         .build()
     private val jsonType = "application/json".toMediaType()
 
@@ -63,15 +66,28 @@ object GeminiClient {
                 .build()
 
             for (attempt in 1..MAX_ATTEMPTS) {
-                http.newCall(request).execute().use { response ->
-                    val text = response.body?.string().orEmpty()
-                    if (response.isSuccessful) return@withContext parse(text)
+                val started = System.currentTimeMillis()
+                AppLog.i("GEMINI", "Petición a $MODEL (intento $attempt de $MAX_ATTEMPTS)")
+                try {
+                    http.newCall(request).execute().use { response ->
+                        val text = response.body?.string().orEmpty()
+                        val took = System.currentTimeMillis() - started
+                        if (response.isSuccessful) {
+                            AppLog.i("GEMINI", "Respuesta correcta en ${took} ms")
+                            return@withContext parse(text)
+                        }
 
-                    AppLog.e("GEMINI", "Respuesta ${response.code} (intento $attempt de $MAX_ATTEMPTS): ${text.take(300)}")
-                    val temporary = response.code == 503 || response.code == 429
-                    if (!temporary || attempt == MAX_ATTEMPTS) {
-                        error("Error de Gemini ${response.code}: $text")
+                        AppLog.e("GEMINI", "Respuesta ${response.code} en ${took} ms (intento $attempt): ${text.take(300)}")
+                        val temporary = response.code == 503 || response.code == 429
+                        if (!temporary || attempt == MAX_ATTEMPTS) {
+                            error("Error de Gemini ${response.code}: $text")
+                        }
                     }
+                } catch (e: java.io.IOException) {
+                    // Timeouts de red o de la llamada completa: se registran con su causa.
+                    val took = System.currentTimeMillis() - started
+                    AppLog.e("GEMINI", "Sin respuesta tras $took ms (${e.javaClass.simpleName}): ${e.message}", e)
+                    if (attempt == MAX_ATTEMPTS) throw e
                 }
                 delay(2000L * attempt)
             }

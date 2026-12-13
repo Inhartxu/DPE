@@ -22,7 +22,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
 import com.inhartxu.dpe.data.AppDatabase
+import com.inhartxu.dpe.log.AppLog
 import com.inhartxu.dpe.data.StudyDao
 import com.inhartxu.dpe.settings.ApiKeyStore
 import com.inhartxu.dpe.ui.AboutScreen
@@ -106,6 +108,11 @@ private fun AppScreens(
     onThemeChange: (ThemeSettings) -> Unit,
 ) {
     var screen by remember { mutableStateOf<Screen>(Screen.Subjects) }
+
+    // Registra cada cambio de pantalla, para saber qué estaba haciendo el usuario al fallar algo.
+    LaunchedEffect(screen) {
+        AppLog.i("NAV", "Pantalla: ${screen::class.simpleName}")
+    }
 
     // Al abrir la app, busca una versión nueva en GitHub.
     UpdateCheck()
