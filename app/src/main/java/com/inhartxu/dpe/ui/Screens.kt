@@ -7,6 +7,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.inhartxu.dpe.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -650,26 +653,36 @@ private fun SubjectsPage(
         ) {
             items(subjects) { subject ->
                 val isSelected = subject.id in selected
-                Surface(
-                    modifier = Modifier.tapOrHold(
-                        onTap = {
-                            if (selectionMode) toggle(subject.id) else onOpenSubject(subject.id)
+                // Cada asignatura lleva su gorro de Navidad encima del cuadradito.
+                Box(contentAlignment = Alignment.TopCenter) {
+                    Surface(
+                        modifier = Modifier
+                            .padding(top = 40.dp)
+                            .tapOrHold(
+                                onTap = {
+                                    if (selectionMode) toggle(subject.id) else onOpenSubject(subject.id)
+                                },
+                                onHold = { toggle(subject.id) },
+                            ),
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.tertiaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
                         },
-                        onHold = { toggle(subject.id) },
-                    ),
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.tertiaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer
-                    },
-                    tonalElevation = 2.dp,
-                ) {
-                    Text(
-                        subject.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                        tonalElevation = 2.dp,
+                    ) {
+                        Text(
+                            subject.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                        )
+                    }
+                    Image(
+                        painter = painterResource(R.drawable.gorro_navidad),
+                        contentDescription = null,
+                        modifier = Modifier.size(width = 60.dp, height = 50.dp),
                     )
                 }
             }
