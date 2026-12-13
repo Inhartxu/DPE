@@ -5,6 +5,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,7 @@ import com.inhartxu.dpe.log.AppLog
 import com.inhartxu.dpe.ocr.TextScanner
 import com.inhartxu.dpe.settings.ApiKeyStore
 import com.inhartxu.dpe.settings.CalendarPrefs
+import com.inhartxu.dpe.settings.SchoolPrefs
 import com.inhartxu.dpe.settings.ThemeSettings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -400,6 +402,10 @@ private fun SubjectsPage(
     val subjects by dao.subjects().collectAsState(initial = emptyList())
     var newName by remember { mutableStateOf("") }
     var showCreate by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var school by remember { mutableStateOf(SchoolPrefs.load(context)) }
+    var editingSchool by remember { mutableStateOf(false) }
+    var schoolDraft by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(setOf<Long>()) }
     var renaming by remember { mutableStateOf<Subject?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -568,6 +574,53 @@ private fun SubjectsPage(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
+        }
+
+        // Nombre de la escuela, justo encima del logo. Sin marco: se toca para escribirlo o cambiarlo.
+        Text(
+            text = school.ifBlank { "Toca para escribir el nombre de tu escuela" },
+            style = MaterialTheme.typography.titleMedium,
+            color = if (school.isBlank()) {
+                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+            } else {
+                MaterialTheme.colorScheme.onBackground
+            },
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    schoolDraft = school
+                    editingSchool = true
+                }
+                .padding(vertical = 8.dp),
+        )
+
+        if (editingSchool) {
+            AlertDialog(
+                onDismissRequest = { editingSchool = false },
+                title = { Text("Nombre de tu escuela") },
+                text = {
+                    TextField(
+                        value = schoolDraft,
+                        onValueChange = { schoolDraft = it },
+                        label = { Text("Escuela") },
+                        singleLine = true,
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        enabled = schoolDraft.isNotBlank(),
+                        onClick = {
+                            school = schoolDraft.trim()
+                            SchoolPrefs.save(context, school)
+                            editingSchool = false
+                        },
+                    ) { Text("Confirmar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { editingSchool = false }) { Text("Cancelar") }
+                },
+            )
         }
 
         DpeLogo(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
