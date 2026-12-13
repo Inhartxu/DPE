@@ -1,5 +1,6 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.inhartxu.dpe.ai.GeminiClient
+import com.inhartxu.dpe.data.ChatMessage
 import com.inhartxu.dpe.data.StudyDao
 import com.inhartxu.dpe.data.Subject
 import com.inhartxu.dpe.data.Topic
@@ -237,10 +239,10 @@ fun SubjectsScreen(
 @Composable
 private fun DpeLogo(modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        listOf("D" to Color(0xFFE53935), "P" to Color(0xFFFFB300), "E" to Color(0xFF43A047)).forEach { (letter, color) ->
+        listOf("D", "P", "E").forEach { letter ->
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = color,
+                color = Color.Black,
                 modifier = Modifier.padding(horizontal = 3.dp),
             ) {
                 Text(
@@ -394,12 +396,12 @@ fun SubjectScreen(
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("¿Vaciar ${chosen.size} tema(s)?") },
-            text = { Text("Se borrarán el texto escaneado y el resumen de cada tema. Los temas se conservan.") },
+            title = { Text("¿Vaciar el chat de ${chosen.size} tema(s)?") },
+            text = { Text("Se borrarán las preguntas y respuestas. Los temas se conservan.") },
             confirmButton = {
                 Button(onClick = {
                     val toClear = chosen
-                    scope.launch { toClear.forEach { dao.updateTopic(it.copy(scannedText = "", summary = "")) } }
+                    scope.launch { toClear.forEach { dao.clearChat(it.id) } }
                     selected = emptySet()
                     selecting = false
                     confirmClear = false
@@ -452,11 +454,8 @@ fun SubjectScreen(
                                 },
                             ),
                             shape = RoundedCornerShape(20.dp),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.tertiaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.primaryContainer
-                            },
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            border = if (isSelected) BorderStroke(3.dp, Color(0xFF1E88E5)) else null,
                             tonalElevation = 2.dp,
                         ) {
                             Text(
@@ -494,13 +493,11 @@ fun SubjectScreen(
                 TopicAction.Delete -> "Elige los temas para eliminar"
                 null -> "${selected.size} seleccionado(s)"
             }
+            Text(hint, Modifier.fillMaxWidth().padding(top = 8.dp))
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(hint, Modifier.weight(1f).padding(end = 8.dp))
                 if (pending == null) {
                     Button(
                         enabled = !busy && selected.isNotEmpty(),
@@ -594,10 +591,10 @@ fun TopicScreen(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var question by remember { mutableStateOf("") }
-    var answer by remember { mutableStateOf<String?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
     var confirmDeleteTopic by remember { mutableStateOf(false) }
+    val chat by dao.chatOf(topicId).collectAsState(initial = emptyList())
 
     if (topic == null) {
         CircularProgressIndicator()
@@ -679,8 +676,7 @@ fun TopicScreen(
                         text = { Text("Eliminar chat") },
                         onClick = {
                             menuOpen = false
-                            question = ""
-                            answer = null
+                            scope.launch { dao.clearChat(topicId) }
                         },
                     )
                     DropdownMenuItem(
@@ -754,13 +750,16 @@ fun TopicScreen(
                     return@Button
                 }
                 val q = question
+                question = ""
                 busy = true
                 scope.launch {
+                    dao.insertMessage(ChatMessage(topicId = topicId, fromUser = true, text = q))
                     try {
-                        answer = GeminiClient.ask(key, topic.scannedText, topic.summary, q)
+                        val reply = GeminiClient.ask(key, topic.scannedText, topic.summary, q)
+                        dao.insertMessage(ChatMessage(topicId = topicId, fromUser = false, text = reply))
                     } catch (e: Exception) {
                         AppLog.e("GEMINI", "Fallo al preguntar: ${e.message}", e)
-                        answer = "Error: ${e.message}"
+                        dao.insertMessage(ChatMessage(topicId = topicId, fromUser = false, text = "Error: ${e.message}"))
                     } finally {
                         busy = false
                     }
@@ -768,7 +767,13 @@ fun TopicScreen(
             },
             modifier = Modifier.padding(vertical = 8.dp),
         ) { Text("Preguntar") }
-        answer?.let { Text(it) }
+        // Historial del chat de dudas, guardado en el móvil.
+        chat.forEach { message ->
+            Text(
+                if (message.fromUser) "Tú: ${message.text}" else message.text,
+                Modifier.padding(top = 8.dp),
+            )
+        }
     }
 }
 

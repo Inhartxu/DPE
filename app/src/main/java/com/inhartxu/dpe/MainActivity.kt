@@ -29,6 +29,7 @@ import com.inhartxu.dpe.data.StudyDao
 import com.inhartxu.dpe.settings.ApiKeyStore
 import com.inhartxu.dpe.ui.AboutScreen
 import com.inhartxu.dpe.ui.ChessBackground
+import com.inhartxu.dpe.ui.HoneycombBackground
 import com.inhartxu.dpe.ui.ApiKeyScreen
 import com.inhartxu.dpe.ui.LogsScreen
 import com.inhartxu.dpe.ui.SettingsScreen
@@ -84,7 +85,7 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
         ) {
             Surface(
                 Modifier.fillMaxSize(),
-                color = if (theme.chess) Color.Transparent else Color(theme.background),
+                color = if (theme.pattern != 0) Color.Transparent else Color(theme.background),
                 contentColor = Color(theme.text),
             ) {
                 val screens: @Composable () -> Unit = {
@@ -98,13 +99,16 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
                         },
                     )
                 }
-                if (theme.chess) {
-                    ChessBackground(
+                when (theme.pattern) {
+                    1 -> ChessBackground(
                         light = Color(theme.chessLight),
                         dark = Color(theme.chessDark),
                     ) { screens() }
-                } else {
-                    screens()
+                    2 -> HoneycombBackground(
+                        fill = Color(theme.chessLight),
+                        line = Color(theme.chessDark),
+                    ) { screens() }
+                    else -> screens()
                 }
             }
         }

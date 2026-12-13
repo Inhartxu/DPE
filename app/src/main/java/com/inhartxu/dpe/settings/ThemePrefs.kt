@@ -7,7 +7,8 @@ data class ThemeSettings(
     val background: Long = DEFAULT_BACKGROUND,
     val text: Long = DEFAULT_TEXT,
     val fontScale: Float = DEFAULT_FONT_SCALE,
-    val chess: Boolean = false,
+    // Dibujo de fondo: 0 = sólido, 1 = ajedrez, 2 = panal.
+    val pattern: Int = 0,
     val chessLight: Long = DEFAULT_CHESS_LIGHT,
     val chessDark: Long = DEFAULT_CHESS_DARK,
 ) {
@@ -43,6 +44,13 @@ val textPresets = listOf(
     "Verde" to 0xFF2E7D32L,
 )
 
+// Dibujos de fondo disponibles.
+val patternPresets = listOf(
+    "Sólido" to 0,
+    "Ajedrez" to 1,
+    "Panal" to 2,
+)
+
 val fontPresets = listOf(
     "Pequeña" to 0.85f,
     "Normal" to 1f,
@@ -58,7 +66,7 @@ class ThemePrefs(context: Context) {
         background = prefs.getLong(KEY_BACKGROUND, ThemeSettings.DEFAULT_BACKGROUND),
         text = prefs.getLong(KEY_TEXT, ThemeSettings.DEFAULT_TEXT),
         fontScale = prefs.getFloat(KEY_FONT_SCALE, ThemeSettings.DEFAULT_FONT_SCALE),
-        chess = prefs.getBoolean(KEY_CHESS, false),
+        pattern = prefs.getInt(KEY_PATTERN, 0),
         chessLight = prefs.getLong(KEY_CHESS_LIGHT, ThemeSettings.DEFAULT_CHESS_LIGHT),
         chessDark = prefs.getLong(KEY_CHESS_DARK, ThemeSettings.DEFAULT_CHESS_DARK),
     )
@@ -68,7 +76,7 @@ class ThemePrefs(context: Context) {
             .putLong(KEY_BACKGROUND, theme.background)
             .putLong(KEY_TEXT, theme.text)
             .putFloat(KEY_FONT_SCALE, theme.fontScale)
-            .putBoolean(KEY_CHESS, theme.chess)
+            .putInt(KEY_PATTERN, theme.pattern)
             .putLong(KEY_CHESS_LIGHT, theme.chessLight)
             .putLong(KEY_CHESS_DARK, theme.chessDark)
             .apply()
@@ -82,7 +90,7 @@ class ThemePrefs(context: Context) {
         const val KEY_BACKGROUND = "background"
         const val KEY_TEXT = "text"
         const val KEY_FONT_SCALE = "font_scale"
-        const val KEY_CHESS = "chess"
+        const val KEY_PATTERN = "pattern"
         const val KEY_CHESS_LIGHT = "chess_light"
         const val KEY_CHESS_DARK = "chess_dark"
     }

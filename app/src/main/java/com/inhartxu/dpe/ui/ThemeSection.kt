@@ -34,11 +34,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.inhartxu.dpe.settings.ThemeSettings
 import com.inhartxu.dpe.settings.backgroundPresets
 import com.inhartxu.dpe.settings.fontPresets
+import com.inhartxu.dpe.settings.patternPresets
 import com.inhartxu.dpe.settings.textPresets
 
 // Fondo tipo tablero de ajedrez, con los dos colores que elijas en Ajustes.
@@ -64,6 +70,42 @@ fun ChessBackground(light: Color, dark: Color, content: @Composable () -> Unit) 
                         col++
                     }
                     y += cell
+                    row++
+                }
+            },
+    ) { content() }
+}
+
+// Fondo tipo panal de abeja, con hexágonos del color claro y el borde del color oscuro.
+@Composable
+fun HoneycombBackground(fill: Color, line: Color, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawBehind {
+                val r = 26.dp.toPx()
+                val w = sqrt(3f) * r
+                val h = 1.5f * r
+                val stroke = 2.dp.toPx()
+                var row = 0
+                var cy = -r
+                while (cy < size.height + r) {
+                    var cx = if (row % 2 == 0) -w else -w / 2f
+                    while (cx < size.width + w) {
+                        val path = Path().apply {
+                            for (i in 0 until 6) {
+                                val angle = Math.toRadians(60.0 * i - 30.0)
+                                val x = cx + r * cos(angle).toFloat()
+                                val y = cy + r * sin(angle).toFloat()
+                                if (i == 0) moveTo(x, y) else lineTo(x, y)
+                            }
+                            close()
+                        }
+                        drawPath(path, fill)
+                        drawPath(path, line, style = Stroke(stroke))
+                        cx += w
+                    }
+                    cy += h
                     row++
                 }
             },
@@ -149,22 +191,19 @@ fun ThemeSection(
     Column(Modifier.padding(top = 16.dp)) {
         Text("Aspecto", style = MaterialTheme.typography.titleMedium)
 
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Fondo en ajedrez", Modifier.weight(1f))
-            Switch(
-                checked = theme.chess,
-                onCheckedChange = { onChange(theme.copy(chess = it)) },
-            )
+        Text("Dibujo de fondo", Modifier.padding(top = 8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            patternPresets.forEach { (name, value) ->
+                Button(
+                    onClick = { onChange(theme.copy(pattern = value)) },
+                    modifier = Modifier.padding(end = 4.dp),
+                ) { Text(if (theme.pattern == value) "$name ✓" else name) }
+            }
         }
 
-        if (theme.chess) {
-            ColorRow(label = "Cuadro claro", color = theme.chessLight, onOpen = { pickingLight = true })
-            ColorRow(label = "Cuadro oscuro", color = theme.chessDark, onOpen = { pickingDark = true })
+        if (theme.pattern != 0) {
+            ColorRow(label = "Color claro del dibujo", color = theme.chessLight, onOpen = { pickingLight = true })
+            ColorRow(label = "Color oscuro del dibujo", color = theme.chessDark, onOpen = { pickingDark = true })
         } else {
             ColorRow(label = "Fondo", color = theme.background, onOpen = { pickingBackground = true })
         }

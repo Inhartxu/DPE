@@ -8,6 +8,8 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -40,11 +42,36 @@ interface StudyDao {
     // Al borrar una asignatura se borran también sus temas (ON DELETE CASCADE).
     @Delete
     suspend fun deleteSubject(subject: Subject)
+
+    @Query("SELECT * FROM chat_messages WHERE topicId = :topicId ORDER BY createdAt, id")
+    fun chatOf(topicId: Long): Flow<List<ChatMessage>>
+
+    @Insert
+    suspend fun insertMessage(message: ChatMessage): Long
+
+    @Query("DELETE FROM chat_messages WHERE topicId = :topicId")
+    suspend fun clearChat(topicId: Long)
+}
+
+// Versión 1 -> 2: añade la tabla del chat de dudas. Así los datos de la versión anterior se conservan.
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `chat_messages` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`topicId` INTEGER NOT NULL, " +
+                "`fromUser` INTEGER NOT NULL, " +
+                "`text` TEXT NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`topicId`) REFERENCES `topics`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_chat_messages_topicId` ON `chat_messages` (`topicId`)")
+    }
 }
 
 // Base de datos local. Las actualizaciones de la app no la borran; las migraciones
 // de esquema se añadirán aquí cuando cambie la estructura.
-@Database(entities = [Subject::class, Topic::class], version = 1, exportSchema = true)
+@Database(entities = [Subject::class, Topic::class, ChatMessage::class], version = 2, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun studyDao(): StudyDao
 
@@ -57,7 +84,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "dpe.db",
-                ).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
             }
     }
 }
