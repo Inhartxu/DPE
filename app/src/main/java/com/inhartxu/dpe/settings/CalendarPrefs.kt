@@ -23,19 +23,17 @@ object CalendarPrefs {
         emptyMap()
     }
 
-    // Color de fondo de los días que tienen nombre (en formato ARGB).
-    private const val COLOR_KEY = "named_color"
-    const val DEFAULT_NAMED_COLOR = 0xFFFFCC80
+    // Color de fondo del cuadrado del calendario (ARGB). 0 significa el color por defecto del tema.
+    private const val COLOR_KEY = "card_color"
 
-    fun loadNamedColor(context: Context): Long =
+    fun loadCardColor(context: Context): Long =
         try {
-            context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-                .getLong(COLOR_KEY, DEFAULT_NAMED_COLOR)
+            context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getLong(COLOR_KEY, 0L)
         } catch (e: Exception) {
-            DEFAULT_NAMED_COLOR
+            0L
         }
 
-    fun saveNamedColor(context: Context, color: Long) {
+    fun saveCardColor(context: Context, color: Long) {
         try {
             context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
                 .edit()
