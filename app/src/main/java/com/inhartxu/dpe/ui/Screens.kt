@@ -659,6 +659,8 @@ private fun SubjectsPage(
 
         // Temporizador de estudio en el centro de la pantalla.
         StudyTimer(Modifier.align(Alignment.CenterHorizontally))
+        // Contador: el número sube al pulsar el botón de abajo.
+        TapCounter(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp))
         Spacer(Modifier.weight(1f))
 
         // Fila sobre el logo: "Aprender" a la izquierda y el calendario a la derecha.

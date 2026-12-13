@@ -15,9 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 // Una coma de la marca: cabeza redonda con su cola, y la letra que va dentro.
 // Las coordenadas están en el mismo sistema que el icono (108 unidades).
@@ -39,11 +36,11 @@ private val commas = listOf(
     Comma(38.41, 63.0, 27.41, 43.95, 35.33, 71.46, 47.27, 64.56, "E"),
 )
 
-// Pantalla de inicio: la marca de sello con las tres comas negras, con las letras D, P y E dentro,
-// y alrededor el anillo de picos. Se ve un momento antes de entrar en la app.
+// Pantalla de inicio: la marca de sello con las tres comas negras, con las letras D, P y E dentro.
+// Se ve un momento antes de entrar en la app.
 @Composable
 fun SplashScreen() {
-    val ink = Color(0xFFD32F2F) // rojo
+    val ink = Color(0xFF111111) // negro
     val paper = Color.White
     val sealSize = 240.dp
     val dpPerUnit = 240.0 / 108.0 // tamaño de una unidad de la marca, en dp
@@ -53,24 +50,6 @@ fun SplashScreen() {
             Canvas(Modifier.size(sealSize)) {
                 val u = size.minDimension / 108f
                 fun pt(x: Double, y: Double) = Offset((x * u).toFloat(), (y * u).toFloat())
-
-                // Anillo de picos alrededor de la marca.
-                val spikes = 36
-                for (i in 0 until spikes) {
-                    val a0 = 2 * PI * i / spikes
-                    val a1 = 2 * PI * (i + 0.5) / spikes
-                    val a2 = 2 * PI * (i + 1) / spikes
-                    val p0 = pt(54 + 40 * cos(a0), 54 + 40 * sin(a0))
-                    val tip = pt(54 + 52 * cos(a1), 54 + 52 * sin(a1))
-                    val p2 = pt(54 + 40 * cos(a2), 54 + 40 * sin(a2))
-                    val spike = Path().apply {
-                        moveTo(p0.x, p0.y)
-                        lineTo(tip.x, tip.y)
-                        lineTo(p2.x, p2.y)
-                        close()
-                    }
-                    drawPath(spike, ink)
-                }
 
                 // Las tres comas negras: cabeza redonda y cola.
                 commas.forEach { c ->

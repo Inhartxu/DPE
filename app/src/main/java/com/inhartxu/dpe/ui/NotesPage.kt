@@ -46,6 +46,10 @@ import com.inhartxu.dpe.settings.NotesPhotos
 import com.inhartxu.dpe.settings.NotesPrefs
 import com.inhartxu.dpe.settings.Reminder
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 // Página de notas: a la izquierda los recordatorios y tareas; a la derecha las fotos.
 @Composable
@@ -173,9 +177,10 @@ fun NotesPage(onBack: () -> Unit) {
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         )
 
-        Row(
+        // Arriba los recordatorios y abajo las fotos, cada uno a todo el ancho.
+        Column(
             Modifier.fillMaxWidth().weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Izquierda: recordatorios y tareas. Al pulsar el cuadro se abren a pantalla completa.
             Surface(
@@ -183,7 +188,7 @@ fun NotesPage(onBack: () -> Unit) {
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 tonalElevation = 2.dp,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
                 Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState())) {
                     Text("Recordatorios", style = MaterialTheme.typography.titleMedium)
@@ -230,12 +235,12 @@ fun NotesPage(onBack: () -> Unit) {
                 }
             }
 
-            // Derecha: fotos guardadas dentro de la app.
+            // Abajo: fotos guardadas dentro de la app, en cuadrícula de tres por fila.
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 tonalElevation = 2.dp,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
                 Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState())) {
                     Text("Fotos", style = MaterialTheme.typography.titleMedium)
@@ -244,7 +249,7 @@ fun NotesPage(onBack: () -> Unit) {
                         modifier = Modifier.padding(top = 8.dp),
                     ) { Text("📷 Tomar foto") }
 
-                    photos.chunked(2).forEach { pair ->
+                    photos.chunked(3).forEach { pair ->
                         Row(
                             Modifier.fillMaxWidth().padding(top = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -256,7 +261,7 @@ fun NotesPage(onBack: () -> Unit) {
                                     onClick = { openPhoto = file },
                                 )
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            repeat(3 - pair.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
 
@@ -277,23 +282,32 @@ fun NotesPage(onBack: () -> Unit) {
 @Composable
 private fun PhotoThumb(file: File, modifier: Modifier, onClick: () -> Unit) {
     val bitmap = remember(file.path, file.lastModified()) { decodeThumb(file) }
-    Box(
-        modifier
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Text("Sin imagen", style = MaterialTheme.typography.bodySmall)
+    Column(modifier) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text("Sin imagen", style = MaterialTheme.typography.bodySmall)
+            }
         }
+        // Día, año y hora en que se tomó la foto.
+        Text(
+            photoDate(file),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -319,6 +333,12 @@ private fun PhotoViewer(file: File, onBack: () -> Unit, onDelete: () -> Unit) {
                 Text("No se pudo abrir la foto.")
             }
         }
+        // Día, año y hora en que se tomó la foto.
+        Text(
+            photoDate(file),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 
@@ -364,6 +384,14 @@ private fun NotesFullView(
             }
         }
     }
+}
+
+// Fecha y hora en que se tomó la foto, sacadas del nombre del archivo (foto_<milisegundos>.jpg).
+private fun photoDate(file: File): String {
+    val millis = file.nameWithoutExtension.removePrefix("foto_").toLongOrNull() ?: return ""
+    return Instant.ofEpochMilli(millis)
+        .atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("d 'de' MMMM yyyy, HH:mm", Locale("es", "ES")))
 }
 
 // Carga la foto a un tamaño razonable para verla en pantalla completa.
