@@ -27,13 +27,18 @@ import com.inhartxu.dpe.data.AppDatabase
 import com.inhartxu.dpe.log.AppLog
 import com.inhartxu.dpe.data.StudyDao
 import com.inhartxu.dpe.settings.ApiKeyStore
+import com.inhartxu.dpe.settings.PATTERN_GALLERY
 import com.inhartxu.dpe.ui.AboutScreen
 import com.inhartxu.dpe.ui.ChessBackground
+import com.inhartxu.dpe.ui.ChristmasBackground
+import com.inhartxu.dpe.ui.GalleryBackdrop
+import com.inhartxu.dpe.ui.GalleryBackground
+import com.inhartxu.dpe.ui.HalloweenBackground
 import com.inhartxu.dpe.ui.HoneycombBackground
 import com.inhartxu.dpe.ui.ApiKeyScreen
 import com.inhartxu.dpe.ui.LogsScreen
-import com.inhartxu.dpe.ui.SettingsBackdrop
 import com.inhartxu.dpe.ui.SettingsScreen
+import com.inhartxu.dpe.ui.SPLASH_DURATION_MS
 import com.inhartxu.dpe.ui.SplashScreen
 import kotlinx.coroutines.delay
 import com.inhartxu.dpe.ui.SubjectScreen
@@ -78,7 +83,7 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
     // Pantalla de inicio con el sello; dura un momento y luego se entra en la app.
     var showSplash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        delay(1500L)
+        delay(SPLASH_DURATION_MS.toLong())
         showSplash = false
     }
 
@@ -89,13 +94,21 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
         onSurface = Color(theme.text),
     )
 
+    // La foto de la galería solo se usa si existe; si no, se ve el fondo sólido.
+    val photoVersion = GalleryBackdrop.version
+    val hasPhoto = remember(photoVersion) { GalleryBackdrop.exists(context) }
+    val pattern = when {
+        theme.pattern == PATTERN_GALLERY && !hasPhoto -> 0
+        else -> theme.pattern
+    }
+
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
             LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * theme.fontScale),
         ) {
             Surface(
                 Modifier.fillMaxSize(),
-                color = if (theme.pattern != 0) Color.Transparent else Color(theme.background),
+                color = if (pattern != 0) Color.Transparent else Color(theme.background),
                 contentColor = Color(theme.text),
             ) {
                 val screens: @Composable () -> Unit = {
@@ -113,7 +126,7 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
                         )
                     }
                 }
-                when (theme.pattern) {
+                when (pattern) {
                     1 -> ChessBackground(
                         light = Color(theme.chessLight),
                         dark = Color(theme.chessDark),
@@ -122,6 +135,9 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
                         fill = Color(theme.chessLight),
                         line = Color(theme.chessDark),
                     ) { screens() }
+                    3 -> ChristmasBackground { screens() }
+                    4 -> HalloweenBackground { screens() }
+                    PATTERN_GALLERY -> GalleryBackground { screens() }
                     else -> screens()
                 }
             }
@@ -165,20 +181,17 @@ private fun AppScreens(
             topicId = s.topicId,
             onBack = { screen = Screen.Subject(s.subjectId) },
         )
-        // Todas las pantallas de ajustes muestran la foto de fondo elegida por el usuario.
-        Screen.Settings -> SettingsBackdrop {
-            SettingsScreen(
-                keys = keys,
-                theme = theme,
-                onThemeChange = onThemeChange,
-                onBack = { screen = Screen.Subjects },
-                onLogs = { screen = Screen.Logs },
-                onAbout = { screen = Screen.About },
-                onApiKey = { screen = Screen.ApiKey },
-            )
-        }
-        Screen.Logs -> SettingsBackdrop { LogsScreen(onBack = { screen = Screen.Settings }) }
-        Screen.About -> SettingsBackdrop { AboutScreen(onBack = { screen = Screen.Settings }) }
-        Screen.ApiKey -> SettingsBackdrop { ApiKeyScreen(keys = keys, onBack = { screen = Screen.Settings }) }
+        Screen.Settings -> SettingsScreen(
+            keys = keys,
+            theme = theme,
+            onThemeChange = onThemeChange,
+            onBack = { screen = Screen.Subjects },
+            onLogs = { screen = Screen.Logs },
+            onAbout = { screen = Screen.About },
+            onApiKey = { screen = Screen.ApiKey },
+        )
+        Screen.Logs -> LogsScreen(onBack = { screen = Screen.Settings })
+        Screen.About -> AboutScreen(onBack = { screen = Screen.Settings })
+        Screen.ApiKey -> ApiKeyScreen(keys = keys, onBack = { screen = Screen.Settings })
     }
 }

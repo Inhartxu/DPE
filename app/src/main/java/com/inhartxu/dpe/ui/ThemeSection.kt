@@ -201,11 +201,13 @@ fun ThemeSection(
             }
         }
 
-        if (theme.pattern != 0) {
-            ColorRow(label = "Color claro del dibujo", color = theme.chessLight, onOpen = { pickingLight = true })
-            ColorRow(label = "Color oscuro del dibujo", color = theme.chessDark, onOpen = { pickingDark = true })
-        } else {
-            ColorRow(label = "Fondo", color = theme.background, onOpen = { pickingBackground = true })
+        // Ajedrez y panal usan dos colores; Navidad, Halloween y la galería tienen su propio aspecto.
+        when (theme.pattern) {
+            1, 2 -> {
+                ColorRow(label = "Color claro del dibujo", color = theme.chessLight, onOpen = { pickingLight = true })
+                ColorRow(label = "Color oscuro del dibujo", color = theme.chessDark, onOpen = { pickingDark = true })
+            }
+            0 -> ColorRow(label = "Fondo", color = theme.background, onOpen = { pickingBackground = true })
         }
 
         ColorRow(label = "Color de letra", color = theme.text, onOpen = { pickingText = true })

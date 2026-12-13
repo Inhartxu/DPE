@@ -67,6 +67,7 @@ import com.inhartxu.dpe.settings.CalendarEvents
 import com.inhartxu.dpe.settings.CalendarPrefs
 import com.inhartxu.dpe.settings.CoursePrefs
 import com.inhartxu.dpe.settings.HomeTitlePrefs
+import com.inhartxu.dpe.settings.PATTERN_GALLERY
 import com.inhartxu.dpe.settings.SchoolPrefs
 import com.inhartxu.dpe.settings.ThemeSettings
 import kotlinx.coroutines.delay
@@ -1454,12 +1455,13 @@ fun SettingsScreen(
         Button(onClick = onLogs, modifier = Modifier.padding(top = 12.dp)) { Text("Logs") }
         Button(onClick = onApiKey, modifier = Modifier.padding(top = 8.dp)) { Text("Clave de API de Gemini") }
 
-        // Foto de la galería como fondo de todas las pantallas de ajustes. No pide permisos: el selector del sistema solo da la foto elegida.
+        // Foto de la galería como fondo de toda la app. No pide permisos: el selector del sistema solo da la foto elegida.
         val context = LocalContext.current
         val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) {
                 try {
-                    SettingsBackdropState.save(context, uri)
+                    GalleryBackdrop.save(context, uri)
+                    onThemeChange(theme.copy(pattern = PATTERN_GALLERY))
                 } catch (e: Exception) {
                     AppLog.e("UI", "No se pudo guardar la foto de fondo: ${e.message}", e)
                     message = "No se pudo usar esa foto: ${e.message}"
@@ -1469,12 +1471,15 @@ fun SettingsScreen(
         Button(
             onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             modifier = Modifier.padding(top = 8.dp),
-        ) { Text("Foto de fondo de los ajustes") }
+        ) { Text("Elegir fondo de mi galería") }
         // Leer la versión hace que este botón se actualice al cambiar la foto.
-        val photoVersion = SettingsBackdropState.version
-        val hasPhoto = photoVersion >= 0 && SettingsBackdropState.file(context).exists()
+        val photoVersion = GalleryBackdrop.version
+        val hasPhoto = photoVersion >= 0 && GalleryBackdrop.exists(context)
         if (hasPhoto) {
-            TextButton(onClick = { SettingsBackdropState.remove(context) }) { Text("Quitar foto de fondo") }
+            TextButton(onClick = {
+                GalleryBackdrop.remove(context)
+                if (theme.pattern == PATTERN_GALLERY) onThemeChange(theme.copy(pattern = 0))
+            }) { Text("Quitar foto de la galería") }
         }
         message?.let { Text(it, Modifier.padding(top = 8.dp)) }
 

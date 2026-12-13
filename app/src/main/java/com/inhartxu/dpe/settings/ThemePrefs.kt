@@ -7,7 +7,7 @@ data class ThemeSettings(
     val background: Long = DEFAULT_BACKGROUND,
     val text: Long = DEFAULT_TEXT,
     val fontScale: Float = DEFAULT_FONT_SCALE,
-    // Dibujo de fondo: 0 = sólido, 1 = ajedrez, 2 = panal.
+    // Dibujo de fondo: 0 = sólido, 1 = ajedrez, 2 = panal, 3 = Navidad, 4 = Halloween, 5 = foto de la galería.
     val pattern: Int = 0,
     val chessLight: Long = DEFAULT_CHESS_LIGHT,
     val chessDark: Long = DEFAULT_CHESS_DARK,
@@ -49,7 +49,12 @@ val patternPresets = listOf(
     "Sólido" to 0,
     "Ajedrez" to 1,
     "Panal" to 2,
+    "Navidad" to 3,
+    "Halloween" to 4,
 )
+
+// Valor de dibujo de fondo para la foto de la galería. Se elige con su propio botón en Ajustes.
+const val PATTERN_GALLERY = 5
 
 val fontPresets = listOf(
     "Pequeña" to 0.85f,

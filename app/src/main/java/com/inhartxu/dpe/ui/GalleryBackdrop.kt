@@ -11,8 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -21,16 +21,18 @@ import androidx.compose.ui.platform.LocalContext
 import com.inhartxu.dpe.log.AppLog
 import java.io.File
 
-// Foto de fondo de las pantallas de ajustes. La foto elegida se copia a la memoria de la app,
+// Foto de la galería como fondo de toda la app. La foto elegida se copia a la memoria de la app,
 // así sigue disponible aunque la galería cambie o se borre la foto original.
-object SettingsBackdropState {
-    private const val FILE_NAME = "settings_background.jpg"
+object GalleryBackdrop {
+    private const val FILE_NAME = "gallery_background.jpg"
 
-    // Sube cada vez que cambia la foto, para que las pantallas se vuelvan a dibujar.
+    // Sube cada vez que cambia la foto, para que la app se vuelva a dibujar.
     var version by mutableIntStateOf(0)
         private set
 
     fun file(context: Context): File = File(context.filesDir, FILE_NAME)
+
+    fun exists(context: Context): Boolean = file(context).exists()
 
     fun save(context: Context, uri: Uri) {
         context.contentResolver.openInputStream(uri)?.use { input ->
@@ -45,13 +47,13 @@ object SettingsBackdropState {
     }
 }
 
-// Dibuja la foto de fondo detrás del contenido de una pantalla de ajustes.
-// Sin foto, la pantalla se ve igual que antes.
+// Dibuja la foto de la galería detrás de toda la app, con una capa del color de fondo
+// para que los textos se lean bien encima de la foto.
 @Composable
-fun SettingsBackdrop(content: @Composable () -> Unit) {
+fun GalleryBackground(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val version = SettingsBackdropState.version
-    val image = remember(version) { loadImage(context) }
+    val version = GalleryBackdrop.version
+    val image = remember(version) { loadGalleryImage(context) }
 
     Box(Modifier.fillMaxSize()) {
         if (image != null) {
@@ -61,7 +63,6 @@ fun SettingsBackdrop(content: @Composable () -> Unit) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            // Capa suave del color de fondo para que los textos se lean bien encima de la foto.
             Box(
                 Modifier
                     .fillMaxSize()
@@ -72,8 +73,8 @@ fun SettingsBackdrop(content: @Composable () -> Unit) {
     }
 }
 
-private fun loadImage(context: Context): ImageBitmap? = try {
-    val file = SettingsBackdropState.file(context)
+private fun loadGalleryImage(context: Context): ImageBitmap? = try {
+    val file = GalleryBackdrop.file(context)
     if (!file.exists()) {
         null
     } else {

@@ -1,20 +1,41 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.inhartxu.dpe.BuildConfig
+
+// Cuánto dura la pantalla de carga antes de entrar en la app.
+const val SPLASH_DURATION_MS = 5000
 
 // Una coma de la marca: cabeza redonda con su cola, y la letra que va dentro.
 // Las coordenadas están en el mismo sistema que el icono (108 unidades).
@@ -37,7 +58,7 @@ private val commas = listOf(
 )
 
 // Pantalla de inicio: la marca de sello con las tres comas negras, con las letras D, P y E dentro.
-// Se ve un momento antes de entrar en la app.
+// El sello gira en círculo y, abajo, una barra muestra cuánto falta para entrar.
 @Composable
 fun SplashScreen() {
     val ink = Color(0xFF111111) // negro
@@ -45,8 +66,27 @@ fun SplashScreen() {
     val sealSize = 240.dp
     val dpPerUnit = 240.0 / 108.0 // tamaño de una unidad de la marca, en dp
 
+    // Giro continuo del sello: una vuelta completa cada 2,5 segundos.
+    val spin by rememberInfiniteTransition(label = "spin").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(2500, easing = LinearEasing), RepeatMode.Restart),
+        label = "spin",
+    )
+
+    // Barra de carga: se llena durante todo el tiempo que se ve la pantalla.
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(SPLASH_DURATION_MS, easing = LinearOutSlowInEasing))
+    }
+
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(sealSize), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(sealSize)
+                .graphicsLayer { rotationZ = spin },
+            contentAlignment = Alignment.Center,
+        ) {
             Canvas(Modifier.size(sealSize)) {
                 val u = size.minDimension / 108f
                 fun pt(x: Double, y: Double) = Offset((x * u).toFloat(), (y * u).toFloat())
@@ -81,5 +121,29 @@ fun SplashScreen() {
                 )
             }
         }
+
+        // Arriba: nombre a la izquierda y versión a la derecha.
+        Row(
+            Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("inhartxu", style = MaterialTheme.typography.titleSmall, color = ink)
+            Spacer(Modifier.weight(1f))
+            Text("v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall, color = ink)
+        }
+
+        // Barra de carga abajo del todo.
+        LinearProgressIndicator(
+            progress = { progress.value },
+            color = ink,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(0.6f)
+                .padding(bottom = 48.dp),
+        )
     }
 }
