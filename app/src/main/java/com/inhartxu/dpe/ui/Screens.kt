@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.inhartxu.dpe.ai.GeminiClient
@@ -74,16 +78,25 @@ fun SubjectsScreen(
             modifier = Modifier.padding(vertical = 8.dp),
         ) { Text("Crear asignatura") }
 
-        LazyColumn {
+        // Asignaturas en una línea horizontal, cada una en un bloque redondeado.
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
             items(subjects) { subject ->
-                Text(
-                    subject.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenSubject(subject.id) }
-                        .padding(vertical = 14.dp),
-                )
+                Surface(
+                    onClick = { onOpenSubject(subject.id) },
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    tonalElevation = 2.dp,
+                ) {
+                    Text(
+                        subject.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                    )
+                }
             }
         }
     }
@@ -100,7 +113,7 @@ fun SubjectScreen(
     val topics by dao.topicsOf(subjectId).collectAsState(initial = emptyList())
     var newTitle by remember { mutableStateOf("") }
 
-    Column(Modifier.padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Asignaturas") }
         Text("Temas", style = MaterialTheme.typography.headlineMedium)
 
@@ -121,16 +134,26 @@ fun SubjectScreen(
             modifier = Modifier.padding(vertical = 8.dp),
         ) { Text("Crear tema") }
 
-        LazyColumn {
-            items(topics) { topic ->
-                Text(
-                    topic.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenTopic(topic.id) }
-                        .padding(vertical = 14.dp),
-                )
+        // Panel redondeado un poco más oscuro que el fondo, con todos los temas dentro.
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = Color.Black.copy(alpha = 0.10f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(top = 12.dp),
+        ) {
+            LazyColumn(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                items(topics) { topic ->
+                    Text(
+                        topic.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenTopic(topic.id) }
+                            .padding(vertical = 14.dp),
+                    )
+                }
             }
         }
     }
