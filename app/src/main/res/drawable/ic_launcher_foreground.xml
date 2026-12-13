@@ -4,29 +4,41 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Libros apilados en colores -->
-    <path android:fillColor="#E53935" android:pathData="M26,64h56v6h-56z" />
-    <path android:fillColor="#FFB300" android:pathData="M26,70h56v6h-56z" />
-    <path android:fillColor="#43A047" android:pathData="M26,76h56v6h-56z" />
-    <path android:fillColor="#FF7043" android:pathData="M26,82h56v4h-56z" />
+    <!-- Marca de sello: anillo exterior, anillo interior y las letras D, P, E en círculo. Todo en blanco. -->
 
-    <!-- Letras D, P, E en blanco -->
+    <!-- Anillo exterior grueso -->
     <path
-        android:pathData="M33,38 L33,60 L38,60 C44,60 44,38 38,38 Z"
+        android:pathData="M54,24 A30,30 0 1 1 54,84 A30,30 0 1 1 54,24"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.5"
+        android:strokeWidth="3.5" />
+
+    <!-- Anillo interior fino -->
+    <path
+        android:pathData="M54,43 A11,11 0 1 1 54,65 A11,11 0 1 1 54,43"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2" />
+
+    <!-- D arriba -->
+    <path
+        android:pathData="M51,30 V38 M51,30 H53.5 A4,4 0 0 1 53.5,38 H51"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
+
+    <!-- P abajo a la derecha -->
     <path
-        android:pathData="M49,60 L49,38 L56,38 C62,38 62,49 56,49 L49,49"
+        android:pathData="M68,60 V68 M68,60 H71.5 A2.5,2.5 0 0 1 71.5,65 H68"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.5"
+        android:strokeWidth="2.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
+
+    <!-- E abajo a la izquierda -->
     <path
-        android:pathData="M65,38 L65,60 M65,38 L76,38 M65,49 L74,49 M65,60 L76,60"
+        android:pathData="M40,60 H34 V68 H40 M34,64 H39"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.5"
+        android:strokeWidth="2.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>
