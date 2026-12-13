@@ -2,6 +2,7 @@ package com.inhartxu.dpe.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,10 +54,13 @@ import com.inhartxu.dpe.data.Topic
 import com.inhartxu.dpe.log.AppLog
 import com.inhartxu.dpe.ocr.TextScanner
 import com.inhartxu.dpe.settings.ApiKeyStore
+import com.inhartxu.dpe.settings.CalendarPrefs
 import com.inhartxu.dpe.settings.ThemeSettings
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -108,12 +113,27 @@ fun SubjectsScreen(
     }
 }
 
-// Página del calendario: un mes normal, de lunes a domingo, con flechas para cambiar de mes.
+// Página del calendario: un mes de lunes a domingo dentro de un cuadrado redondeado, con la hora abajo.
+// Al pulsar un día se marca y se le puede poner un nombre (por ejemplo, "Examen de Historia").
 @Composable
 private fun CalendarPage(onBack: () -> Unit) {
+    val context = LocalContext.current
     val locale = Locale("es", "ES")
     val today = LocalDate.now()
     var month by remember { mutableStateOf(YearMonth.from(today)) }
+    var selected by remember { mutableStateOf<LocalDate?>(null) }
+    var labels by remember { mutableStateOf(CalendarPrefs.load(context)) }
+    var editing by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    var now by remember { mutableStateOf(LocalTime.now()) }
+
+    // La hora se actualiza cada 30 segundos.
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalTime.now()
+            delay(30_000)
+        }
+    }
 
     val monthName = month.atDay(1)
         .format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
@@ -126,65 +146,179 @@ private fun CalendarPage(onBack: () -> Unit) {
         row + List<Int?>(7 - row.size) { null }
     }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    val chosen = selected
+    if (editing && chosen != null) {
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Nombre del día") },
+            text = {
+                TextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    label = { Text("Ej: Examen de Historia") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = draft.isNotBlank(),
+                    onClick = {
+                        labels = labels + (chosen.toString() to draft.trim())
+                        CalendarPrefs.save(context, labels)
+                        editing = false
+                    },
+                ) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = false }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Volver") }
 
-        Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        // Cuadrado redondeado con el mes y, abajo, la hora.
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         ) {
-            TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹", style = MaterialTheme.typography.headlineSmall) }
-            Text(
-                monthName,
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { month = month.plusMonths(1) }) { Text("›", style = MaterialTheme.typography.headlineSmall) }
-        }
+            Column(Modifier.padding(16.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = { month = month.minusMonths(1) }) {
+                        Text("‹", style = MaterialTheme.typography.headlineSmall)
+                    }
+                    Text(
+                        monthName,
+                        style = MaterialTheme.typography.titleLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { month = month.plusMonths(1) }) {
+                        Text("›", style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
 
-        TextButton(
-            onClick = { month = YearMonth.from(today) },
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        ) { Text("Hoy") }
+                TextButton(
+                    onClick = { month = YearMonth.from(today) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) { Text("Hoy") }
 
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            listOf("L", "M", "X", "J", "V", "S", "D").forEach { name ->
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    listOf("L", "M", "X", "J", "V", "S", "D").forEach { name ->
+                        Text(
+                            name,
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                weeks.forEach { week ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        week.forEach { day ->
+                            Box(
+                                Modifier.weight(1f).padding(2.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (day != null) {
+                                    val date = month.atDay(day)
+                                    val isToday = date == today
+                                    val isSelected = date == chosen
+                                    val hasName = labels.containsKey(date.toString())
+                                    Surface(
+                                        onClick = { selected = date },
+                                        shape = CircleShape,
+                                        color = when {
+                                            isToday -> MaterialTheme.colorScheme.primary
+                                            isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                                            else -> Color.Transparent
+                                        },
+                                        border = if (isSelected && !isToday) {
+                                            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                                        } else {
+                                            null
+                                        },
+                                        modifier = Modifier.size(40.dp),
+                                    ) {
+                                        Column(
+                                            Modifier.fillMaxSize(),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center,
+                                        ) {
+                                            Text(
+                                                "$day",
+                                                color = if (isToday) {
+                                                    MaterialTheme.colorScheme.onPrimary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onBackground
+                                                },
+                                            )
+                                            // Punto si ese día tiene nombre.
+                                            if (hasName) {
+                                                Box(
+                                                    Modifier
+                                                        .size(5.dp)
+                                                        .background(
+                                                            if (isToday) {
+                                                                MaterialTheme.colorScheme.onPrimary
+                                                            } else {
+                                                                MaterialTheme.colorScheme.tertiary
+                                                            },
+                                                            CircleShape,
+                                                        ),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Text(
-                    name,
-                    style = MaterialTheme.typography.labelLarge,
+                    now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
             }
         }
 
-        weeks.forEach { week ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                week.forEach { day ->
-                    Box(
-                        Modifier.weight(1f).padding(2.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (day != null) {
-                            val isToday = month.atDay(day) == today
-                            Surface(
-                                shape = CircleShape,
-                                color = if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                modifier = Modifier.size(40.dp),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        "$day",
-                                        color = if (isToday) {
-                                            MaterialTheme.colorScheme.onPrimary
-                                        } else {
-                                            MaterialTheme.colorScheme.onBackground
-                                        },
-                                    )
-                                }
-                            }
-                        }
+        // Día elegido: su nombre y los botones para ponerlo, cambiarlo o quitarlo.
+        chosen?.let { picked ->
+            val label = labels[picked.toString()]
+            Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                Text(
+                    picked.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM yyyy", locale))
+                        .replaceFirstChar { it.uppercase(locale) },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    label ?: "Sin nombre",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Row(
+                    Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(onClick = {
+                        draft = label ?: ""
+                        editing = true
+                    }) { Text(if (label == null) "Poner nombre" else "Cambiar nombre") }
+                    if (label != null) {
+                        TextButton(onClick = {
+                            labels = labels - picked.toString()
+                            CalendarPrefs.save(context, labels)
+                        }) { Text("Quitar") }
                     }
                 }
             }
