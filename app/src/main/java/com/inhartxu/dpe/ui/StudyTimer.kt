@@ -143,6 +143,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
         ) {
             Button(
                 enabled = remaining > 0,
+                modifier = Modifier.plainButtonBorder(),
                 onClick = {
                     finished = false
                     running = !running

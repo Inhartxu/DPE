@@ -36,12 +36,11 @@ import com.inhartxu.dpe.ui.GalleryBackdrop
 import com.inhartxu.dpe.ui.GalleryBackground
 import com.inhartxu.dpe.ui.HalloweenBackground
 import com.inhartxu.dpe.ui.HoneycombBackground
+import com.inhartxu.dpe.ui.LocalBoxedButtons
 import com.inhartxu.dpe.ui.ApiKeyScreen
 import com.inhartxu.dpe.ui.LogsScreen
 import com.inhartxu.dpe.ui.SettingsScreen
-import com.inhartxu.dpe.ui.SPLASH_DURATION_MS
 import com.inhartxu.dpe.ui.SplashScreen
-import kotlinx.coroutines.delay
 import com.inhartxu.dpe.ui.SubjectScreen
 import com.inhartxu.dpe.ui.SubjectsScreen
 import com.inhartxu.dpe.ui.TopicScreen
@@ -83,10 +82,6 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
 
     // Pantalla de inicio con el sello; dura un momento y luego se entra en la app.
     var showSplash by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        delay(SPLASH_DURATION_MS.toLong())
-        showSplash = false
-    }
 
     // Los botones usan el color elegido; el texto encima se pone blanco o negro según lo claro que sea.
     val buttonColor = Color(theme.buttonColor)
@@ -101,6 +96,8 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
         onPrimary = if (theme.boxedButtons) onButton else Color(theme.text),
         primaryContainer = if (theme.boxedButtons) buttonColor else Color.Transparent,
         onPrimaryContainer = if (theme.boxedButtons) onButton else Color(theme.text),
+        // Sin cuadraditos, los bordes de los botones con contorno (como Reiniciar) toman el color de letra.
+        outline = if (theme.boxedButtons) Color(0xFF79747E) else Color(theme.text),
     )
 
     // La foto de la galería solo se usa si existe; si no, se ve el fondo sólido.
@@ -114,6 +111,7 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
             LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * theme.fontScale),
+            LocalBoxedButtons provides theme.boxedButtons,
         ) {
             Surface(
                 Modifier.fillMaxSize(),
@@ -122,7 +120,7 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
             ) {
                 val screens: @Composable () -> Unit = {
                     if (showSplash) {
-                        SplashScreen()
+                        SplashScreen(onFinished = { showSplash = false })
                     } else {
                         AppScreens(
                             dao = dao,

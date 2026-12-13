@@ -37,8 +37,9 @@ fun TapCounter(modifier: Modifier = Modifier) {
             Button(
                 onClick = { count += 1 },
                 shape = RoundedCornerShape(50),
+                modifier = Modifier.plainButtonBorder(RoundedCornerShape(50)),
             ) { Text("Pulsa aquí") }
-            TextButton(onClick = { count = 0 }) { Text("Poner a 0") }
+            TextButton(onClick = { count = 0 }, modifier = Modifier.plainButtonBorder()) { Text("Poner a 0") }
         }
     }
 }
