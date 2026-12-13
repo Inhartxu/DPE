@@ -595,6 +595,9 @@ fun TopicScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var question by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf<String?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
+    var confirmDeleteTopic by remember { mutableStateOf(false) }
 
     if (topic == null) {
         CircularProgressIndicator()
@@ -627,8 +630,76 @@ fun TopicScreen(
         return
     }
 
+    if (showRename) {
+        ItemActionsDialog(
+            name = topic.title,
+            onRename = { newText ->
+                scope.launch { dao.updateTopic(topic.copy(title = newText)) }
+                showRename = false
+            },
+            onDelete = {},
+            onDismiss = { showRename = false },
+            startWith = ItemAction.Rename,
+        )
+    }
+
+    if (confirmDeleteTopic) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteTopic = false },
+            title = { Text("¿Eliminar \"${topic.title}\"?") },
+            text = { Text("Se borrarán el tema, su texto y su resumen. No se puede deshacer.") },
+            confirmButton = {
+                Button(onClick = {
+                    // Se borra y luego se vuelve atrás, dentro de la misma corrutina.
+                    scope.launch {
+                        dao.deleteTopic(topic)
+                        onBack()
+                    }
+                }) { Text("Sí, eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteTopic = false }) { Text("No") }
+            },
+        )
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        TextButton(onClick = onBack) { Text("← Temas") }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onBack) { Text("← Temas") }
+            Box {
+                TextButton(onClick = { menuOpen = true }) {
+                    Text("⋮", style = MaterialTheme.typography.headlineSmall)
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Eliminar chat") },
+                        onClick = {
+                            menuOpen = false
+                            question = ""
+                            answer = null
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Eliminar tema") },
+                        onClick = {
+                            menuOpen = false
+                            confirmDeleteTopic = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Renombrar") },
+                        onClick = {
+                            menuOpen = false
+                            showRename = true
+                        },
+                    )
+                }
+            }
+        }
         Text(topic.title, style = MaterialTheme.typography.headlineMedium)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
