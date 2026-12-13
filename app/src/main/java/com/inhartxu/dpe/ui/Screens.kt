@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -232,6 +231,29 @@ fun SubjectsScreen(
         }
 
         Spacer(Modifier.weight(1f))
+
+        // Fila sobre el logo: "Aprender" a la izquierda y el calendario a la derecha.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("Aprender", style = MaterialTheme.typography.titleLarge)
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                tonalElevation = 2.dp,
+            ) {
+                Text(
+                    "📅",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+
         DpeLogo(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
     }
 }
@@ -244,9 +266,7 @@ private fun DpeLogo(modifier: Modifier = Modifier) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .padding(horizontal = 3.dp)
-                    .offset(y = if (letter == "P") 10.dp else 0.dp),
+                modifier = Modifier.padding(horizontal = 3.dp),
             ) {
                 Text(
                     letter,
