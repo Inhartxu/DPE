@@ -57,6 +57,9 @@ fun NotesPage(onBack: () -> Unit) {
     var draft by remember { mutableStateOf("") }
     var pendingFile by remember { mutableStateOf<File?>(null) }
     var photoToDelete by remember { mutableStateOf<File?>(null) }
+    // Vistas a pantalla completa: los recordatorios o una foto.
+    var openNotes by remember { mutableStateOf(false) }
+    var openPhoto by remember { mutableStateOf<File?>(null) }
 
     // Abre la cámara; la foto se guarda en el archivo preparado para ella.
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -121,12 +124,45 @@ fun NotesPage(onBack: () -> Unit) {
                     file.delete()
                     photos = NotesPhotos.list(context)
                     photoToDelete = null
+                    openPhoto = null
                 }) { Text("Borrar") }
             },
             dismissButton = {
                 TextButton(onClick = { photoToDelete = null }) { Text("Cancelar") }
             },
         )
+    }
+
+    // Foto a pantalla completa.
+    val photo = openPhoto
+    if (photo != null) {
+        PhotoViewer(
+            file = photo,
+            onBack = { openPhoto = null },
+            onDelete = { photoToDelete = photo },
+        )
+        return
+    }
+
+    // Recordatorios a pantalla completa.
+    if (openNotes) {
+        NotesFullView(
+            reminders = reminders,
+            onBack = { openNotes = false },
+            onAdd = {
+                draft = ""
+                showAdd = true
+            },
+            onToggle = { r ->
+                reminders = reminders.map { if (it.id == r.id) it.copy(done = !it.done) else it }
+                NotesPrefs.save(context, reminders)
+            },
+            onDelete = { r ->
+                reminders = reminders.filterNot { it.id == r.id }
+                NotesPrefs.save(context, reminders)
+            },
+        )
+        return
     }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -141,8 +177,9 @@ fun NotesPage(onBack: () -> Unit) {
             Modifier.fillMaxWidth().weight(1f),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Izquierda: recordatorios y tareas.
+            // Izquierda: recordatorios y tareas. Al pulsar el cuadro se abren a pantalla completa.
             Surface(
+                onClick = { openNotes = true },
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 tonalElevation = 2.dp,
@@ -216,7 +253,7 @@ fun NotesPage(onBack: () -> Unit) {
                                 PhotoThumb(
                                     file = file,
                                     modifier = Modifier.weight(1f),
-                                    onClick = { photoToDelete = file },
+                                    onClick = { openPhoto = file },
                                 )
                             }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -258,6 +295,84 @@ private fun PhotoThumb(file: File, modifier: Modifier, onClick: () -> Unit) {
             Text("Sin imagen", style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+// Foto a pantalla completa, con volver y borrar.
+@Composable
+private fun PhotoViewer(file: File, onBack: () -> Unit, onDelete: () -> Unit) {
+    val bitmap = remember(file.path, file.lastModified()) { decodeFull(file) }
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("← Volver") }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onDelete) { Text("Borrar") }
+        }
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text("No se pudo abrir la foto.")
+            }
+        }
+    }
+}
+
+// Lista completa de recordatorios, a pantalla completa.
+@Composable
+private fun NotesFullView(
+    reminders: List<Reminder>,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onToggle: (Reminder) -> Unit,
+    onDelete: (Reminder) -> Unit,
+) {
+    Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
+        TextButton(onClick = onBack) { Text("← Volver") }
+        Text(
+            "Recordatorios",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Button(onClick = onAdd, modifier = Modifier.padding(top = 12.dp)) { Text("+ Añadir") }
+
+        if (reminders.isEmpty()) {
+            Text(
+                "Nada por ahora.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
+
+        reminders.forEach { r ->
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = r.done, onCheckedChange = { onToggle(r) })
+                Text(
+                    r.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textDecoration = if (r.done) TextDecoration.LineThrough else null,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { onDelete(r) }) { Text("✕") }
+            }
+        }
+    }
+}
+
+// Carga la foto a un tamaño razonable para verla en pantalla completa.
+private fun decodeFull(file: File): ImageBitmap? = try {
+    val options = BitmapFactory.Options().apply { inSampleSize = 2 }
+    BitmapFactory.decodeFile(file.absolutePath, options)?.asImageBitmap()
+} catch (e: Exception) {
+    AppLog.e("NOTES", "No se pudo abrir la foto: ${e.message}", e)
+    null
 }
 
 // Carga la foto reducida para que las miniaturas no gasten mucha memoria.

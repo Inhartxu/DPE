@@ -59,6 +59,7 @@ import com.inhartxu.dpe.log.AppLog
 import com.inhartxu.dpe.ocr.TextScanner
 import com.inhartxu.dpe.settings.ApiKeyStore
 import com.inhartxu.dpe.settings.CalendarPrefs
+import com.inhartxu.dpe.settings.HomeTitlePrefs
 import com.inhartxu.dpe.settings.SchoolPrefs
 import com.inhartxu.dpe.settings.ThemeSettings
 import kotlinx.coroutines.delay
@@ -407,6 +408,9 @@ private fun SubjectsPage(
     var school by remember { mutableStateOf(SchoolPrefs.load(context)) }
     var editingSchool by remember { mutableStateOf(false) }
     var schoolDraft by remember { mutableStateOf("") }
+    var homeTitle by remember { mutableStateOf(HomeTitlePrefs.load(context)) }
+    var editingTitle by remember { mutableStateOf(false) }
+    var titleDraft by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(setOf<Long>()) }
     var renaming by remember { mutableStateOf<Subject?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -566,7 +570,15 @@ private fun SubjectsPage(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Aprender", style = MaterialTheme.typography.titleLarge)
+            // Pulsando el texto se puede cambiar por otro.
+            Text(
+                homeTitle,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.clickable {
+                    titleDraft = homeTitle
+                    editingTitle = true
+                },
+            )
             Surface(
                 onClick = onCalendar,
                 shape = RoundedCornerShape(20.dp),
@@ -579,6 +591,34 @@ private fun SubjectsPage(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
+        }
+
+        if (editingTitle) {
+            AlertDialog(
+                onDismissRequest = { editingTitle = false },
+                title = { Text("Texto del título") },
+                text = {
+                    TextField(
+                        value = titleDraft,
+                        onValueChange = { titleDraft = it },
+                        label = { Text("Texto") },
+                        singleLine = true,
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        enabled = titleDraft.isNotBlank(),
+                        onClick = {
+                            homeTitle = titleDraft.trim()
+                            HomeTitlePrefs.save(context, homeTitle)
+                            editingTitle = false
+                        },
+                    ) { Text("Confirmar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { editingTitle = false }) { Text("Cancelar") }
+                },
+            )
         }
 
         // Nombre de la escuela, justo encima del logo. Sin marco: se toca para escribirlo o cambiarlo.

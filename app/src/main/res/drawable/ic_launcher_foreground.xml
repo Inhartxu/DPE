@@ -4,41 +4,48 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Marca de sello: anillo exterior, anillo interior y las letras D, P, E en círculo. Todo en blanco. -->
+    <!-- Marca de sello como en la foto: tres comas negras girando alrededor del centro.
+         Dentro de cada coma va una letra en blanco: D arriba, P abajo a la derecha, E abajo a la izquierda. -->
 
-    <!-- Anillo exterior grueso -->
+    <!-- Coma de arriba (con la letra D) -->
     <path
-        android:pathData="M54,24 A30,30 0 1 1 54,84 A30,30 0 1 1 54,24"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.5" />
-
-    <!-- Anillo interior fino -->
+        android:fillColor="#121212"
+        android:pathData="M45,36 A9,9 0 1 0 63,36 A9,9 0 1 0 45,36 Z" />
     <path
-        android:pathData="M54,43 A11,11 0 1 1 54,65 A11,11 0 1 1 54,43"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2" />
-
-    <!-- D arriba -->
+        android:fillColor="#121212"
+        android:pathData="M76,36 L48.21,42.89 L48.21,29.11 Z" />
     <path
-        android:pathData="M51,30 V38 M51,30 H53.5 A4,4 0 0 1 53.5,38 H51"
+        android:pathData="M51,32 V40 M51,32 H53 A4,4 0 0 1 53,40 H51"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.4"
+        android:strokeWidth="1.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 
-    <!-- P abajo a la derecha -->
+    <!-- Coma de abajo a la derecha (con la letra P) -->
     <path
-        android:pathData="M68,60 V68 M68,60 H71.5 A2.5,2.5 0 0 1 71.5,65 H68"
+        android:fillColor="#121212"
+        android:pathData="M60.59,63 A9,9 0 1 0 78.59,63 A9,9 0 1 0 60.59,63 Z" />
+    <path
+        android:fillColor="#121212"
+        android:pathData="M58.59,82.05 L78.45,61.44 L66.51,54.54 Z" />
+    <path
+        android:pathData="M67.6,59 V67 M67.6,59 H70.1 A2.2,2.2 0 0 1 70.1,63.4 H67.6"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.4"
+        android:strokeWidth="1.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 
-    <!-- E abajo a la izquierda -->
+    <!-- Coma de abajo a la izquierda (con la letra E) -->
     <path
-        android:pathData="M40,60 H34 V68 H40 M34,64 H39"
+        android:fillColor="#121212"
+        android:pathData="M29.41,63 A9,9 0 1 0 47.41,63 A9,9 0 1 0 29.41,63 Z" />
+    <path
+        android:fillColor="#121212"
+        android:pathData="M27.41,43.95 L35.33,71.46 L47.27,64.56 Z" />
+    <path
+        android:pathData="M41,59 H36 V67 H41 M36,63 H40"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.4"
+        android:strokeWidth="1.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>
