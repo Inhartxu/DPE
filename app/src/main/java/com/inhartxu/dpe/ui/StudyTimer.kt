@@ -13,9 +13,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +35,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 // Temporizador de estudio en forma de círculo. Empieza en 0.
-// Al pulsar el círculo se abre una ventana para elegir el tiempo; al terminar suena un pitido.
+// Al pulsar el círculo se abren, debajo de Empezar y Reiniciar, los botones para elegir el tiempo.
+// Al terminar suena un pitido.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StudyTimer(modifier: Modifier = Modifier) {
@@ -44,7 +46,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
     var running by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
 
-    // Ventana de ajustes: el tiempo que se está eligiendo antes de confirmar.
+    // Panel de tiempo abierto debajo de los botones: el tiempo que se está eligiendo antes de confirmar.
     var showSettings by remember { mutableStateOf(false) }
     var draft by remember { mutableIntStateOf(0) }
 
@@ -84,56 +86,18 @@ fun StudyTimer(modifier: Modifier = Modifier) {
     val progressColor = MaterialTheme.colorScheme.primary
     val progress = if (total > 0) remaining.toFloat() / total.toFloat() else 0f
 
-    // Ventana para elegir el tiempo: se suma o se resta y se confirma.
-    if (showSettings) {
-        AlertDialog(
-            onDismissRequest = { showSettings = false },
-            title = { Text("Tiempo de estudio") },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        formatTime(draft),
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) {
-                        TextButton(onClick = { draft = clampTime(draft + 60) }) { Text("+1 min") }
-                        TextButton(onClick = { draft = clampTime(draft + 10 * 60) }) { Text("+10 min") }
-                        TextButton(onClick = { draft = clampTime(draft + 3600) }) { Text("+1 h") }
-                        TextButton(onClick = { draft = clampTime(draft + 2 * 3600) }) { Text("+2 h") }
-                        TextButton(onClick = { draft = clampTime(draft - 60) }) { Text("−1 min") }
-                        TextButton(onClick = { draft = clampTime(draft - 10 * 60) }) { Text("−10 min") }
-                        TextButton(onClick = { draft = clampTime(draft - 3600) }) { Text("−1 h") }
-                        TextButton(onClick = { draft = 0 }) { Text("Poner a 0") }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    remaining = draft
-                    total = draft
-                    finished = false
-                    showSettings = false
-                }) { Text("Confirmar") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSettings = false }) { Text("Cancelar") }
-            },
-        )
-    }
-
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        // Pulsar el círculo abre los ajustes del tiempo.
+        // Pulsar el círculo abre o cierra el panel de tiempo.
         Box(
             Modifier
                 .size(170.dp)
                 .clickable {
-                    draft = remaining
-                    showSettings = true
+                    if (showSettings) {
+                        showSettings = false
+                    } else {
+                        draft = remaining
+                        showSettings = true
+                    }
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -189,6 +153,52 @@ fun StudyTimer(modifier: Modifier = Modifier) {
                 total = 0
                 finished = false
             }) { Text("Reiniciar") }
+        }
+
+        // Panel de tiempo: aparece debajo de Empezar y Reiniciar al pulsar el círculo.
+        if (showSettings) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            ) {
+                Column(
+                    Modifier.padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        formatTime(draft),
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) {
+                        TextButton(onClick = { draft = clampTime(draft + 60) }) { Text("+1 min") }
+                        TextButton(onClick = { draft = clampTime(draft + 10 * 60) }) { Text("+10 min") }
+                        TextButton(onClick = { draft = clampTime(draft + 3600) }) { Text("+1 h") }
+                        TextButton(onClick = { draft = clampTime(draft + 2 * 3600) }) { Text("+2 h") }
+                        TextButton(onClick = { draft = clampTime(draft - 60) }) { Text("−1 min") }
+                        TextButton(onClick = { draft = clampTime(draft - 10 * 60) }) { Text("−10 min") }
+                        TextButton(onClick = { draft = clampTime(draft - 3600) }) { Text("−1 h") }
+                        TextButton(onClick = { draft = 0 }) { Text("Poner a 0") }
+                    }
+                    Row(
+                        Modifier.padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(onClick = {
+                            remaining = draft
+                            total = draft
+                            finished = false
+                            showSettings = false
+                        }) { Text("Confirmar") }
+                        TextButton(onClick = { showSettings = false }) { Text("Cancelar") }
+                    }
+                }
+            }
         }
     }
 }

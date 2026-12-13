@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,8 +43,8 @@ private val commas = listOf(
 // y alrededor el anillo de picos. Se ve un momento antes de entrar en la app.
 @Composable
 fun SplashScreen() {
-    val ink = MaterialTheme.colorScheme.onBackground
-    val paper = MaterialTheme.colorScheme.background
+    val ink = Color(0xFFD32F2F) // rojo
+    val paper = Color.White
     val sealSize = 240.dp
     val dpPerUnit = 240.0 / 108.0 // tamaño de una unidad de la marca, en dp
 

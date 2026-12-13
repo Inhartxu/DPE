@@ -65,6 +65,7 @@ import com.inhartxu.dpe.settings.ApiKeyStore
 import com.inhartxu.dpe.settings.CalendarEvent
 import com.inhartxu.dpe.settings.CalendarEvents
 import com.inhartxu.dpe.settings.CalendarPrefs
+import com.inhartxu.dpe.settings.CoursePrefs
 import com.inhartxu.dpe.settings.HomeTitlePrefs
 import com.inhartxu.dpe.settings.SchoolPrefs
 import com.inhartxu.dpe.settings.ThemeSettings
@@ -507,6 +508,8 @@ private fun SubjectsPage(
     var homeTitle by remember { mutableStateOf(HomeTitlePrefs.load(context)) }
     var editingTitle by remember { mutableStateOf(false) }
     var titleDraft by remember { mutableStateOf("") }
+    var course by remember { mutableStateOf(CoursePrefs.load(context)) }
+    var pickingCourse by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<Long>()) }
     var renaming by remember { mutableStateOf<Subject?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -675,18 +678,63 @@ private fun SubjectsPage(
                     editingTitle = true
                 },
             )
-            Surface(
-                onClick = onCalendar,
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                tonalElevation = 2.dp,
-            ) {
-                Text(
-                    "📅",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (course.isNotBlank()) {
+                    Text(
+                        course,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                }
+                // Al pulsar el icono se elige el curso.
+                Surface(
+                    onClick = { pickingCourse = true },
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    tonalElevation = 2.dp,
+                ) {
+                    Text(
+                        "📅",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
             }
+        }
+
+        // Lista de cursos: de 1º de primaria a 4º de la ESO.
+        if (pickingCourse) {
+            AlertDialog(
+                onDismissRequest = { pickingCourse = false },
+                title = { Text("Elige tu curso") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        CoursePrefs.courses.forEach { option ->
+                            TextButton(
+                                onClick = {
+                                    course = option
+                                    CoursePrefs.save(context, option)
+                                    pickingCourse = false
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    option,
+                                    color = if (option == course) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { pickingCourse = false }) { Text("Cancelar") }
+                },
+            )
         }
 
         if (editingTitle) {
@@ -1312,11 +1360,32 @@ fun TopicScreen(
             ) { Text("Resumir") }
         }
 
-        if (busy) CircularProgressIndicator(Modifier.padding(top = 12.dp))
         message?.let { Text(it, Modifier.padding(top = 8.dp)) }
 
+        // Resumen: mientras Gemini trabaja se muestra "Pensando…"; después, el resumen en una tarjeta.
         Text("Resumen", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-        Text(topic.summary.ifBlank { "Aún no hay resumen." })
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            if (busy) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+                    Text(
+                        "Pensando…",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
+                }
+            } else {
+                Text(
+                    topic.summary.ifBlank { "Aún no hay resumen." },
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        }
 
         Text("Texto escaneado", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
         Text(topic.scannedText.ifBlank { "Todavía no has escaneado nada." })
