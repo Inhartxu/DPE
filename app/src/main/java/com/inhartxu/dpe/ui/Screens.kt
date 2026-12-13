@@ -27,6 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -58,6 +62,8 @@ import com.inhartxu.dpe.data.Topic
 import com.inhartxu.dpe.log.AppLog
 import com.inhartxu.dpe.ocr.TextScanner
 import com.inhartxu.dpe.settings.ApiKeyStore
+import com.inhartxu.dpe.settings.CalendarEvent
+import com.inhartxu.dpe.settings.CalendarEvents
 import com.inhartxu.dpe.settings.CalendarPrefs
 import com.inhartxu.dpe.settings.HomeTitlePrefs
 import com.inhartxu.dpe.settings.SchoolPrefs
@@ -65,8 +71,10 @@ import com.inhartxu.dpe.settings.ThemeSettings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneOffset
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -133,7 +141,7 @@ private val cardColors = listOf(
 
 // Página del calendario: un mes de lunes a domingo dentro de un cuadrado redondeado, con la hora abajo.
 // Al pulsar un día se marca y se le puede poner un nombre (por ejemplo, "Examen de Historia").
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarPage(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -147,6 +155,12 @@ private fun CalendarPage(onBack: () -> Unit) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     var showCalSettings by remember { mutableStateOf(false) }
     var cardColor by remember { mutableStateOf(CalendarPrefs.loadCardColor(context)) }
+
+    // Recordatorios con fecha: lo que se escribe, el día elegido y la lista guardada.
+    var events by remember { mutableStateOf(CalendarEvents.load(context)) }
+    var eventText by remember { mutableStateOf("") }
+    var eventDate by remember { mutableStateOf(LocalDate.now()) }
+    var showEventDatePicker by remember { mutableStateOf(false) }
 
     // La hora se actualiza cada 30 segundos.
     LaunchedEffect(Unit) {
@@ -297,7 +311,8 @@ private fun CalendarPage(onBack: () -> Unit) {
                                     val date = month.atDay(day)
                                     val isToday = date == today
                                     val isSelected = date == chosen
-                                    val hasName = labels.containsKey(date.toString())
+                                    val hasName = labels.containsKey(date.toString()) ||
+                                        events.any { it.date == date.toString() }
                                     Surface(
                                         onClick = { selected = date },
                                         shape = CircleShape,
@@ -355,6 +370,87 @@ private fun CalendarPage(onBack: () -> Unit) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
+            }
+        }
+
+        // Recordatorio con fecha: se escribe el texto, se elige el día y se añade a la lista.
+        if (showEventDatePicker) {
+            val pickerState = rememberDatePickerState(
+                initialSelectedDateMillis = eventDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            )
+            DatePickerDialog(
+                onDismissRequest = { showEventDatePicker = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pickerState.selectedDateMillis?.let { ms ->
+                            eventDate = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+                        }
+                        showEventDatePicker = false
+                    }) { Text("Aceptar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showEventDatePicker = false }) { Text("Cancelar") }
+                },
+            ) {
+                DatePicker(state = pickerState)
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Añadir recordatorio con fecha", style = MaterialTheme.typography.titleMedium)
+                TextField(
+                    value = eventText,
+                    onValueChange = { eventText = it },
+                    label = { Text("Ej: Examen de matemáticas") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = { showEventDatePicker = true }) {
+                        Text("📅 " + eventDate.format(DateTimeFormatter.ofPattern("d 'de' MMMM yyyy", locale)))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        enabled = eventText.isNotBlank(),
+                        onClick = {
+                            events = events + CalendarEvent(
+                                System.currentTimeMillis(),
+                                eventDate.toString(),
+                                eventText.trim(),
+                            )
+                            CalendarEvents.save(context, events)
+                            eventText = ""
+                        },
+                    ) { Text("Añadir") }
+                }
+
+                events.sortedBy { it.date }.forEach { ev ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(ev.text, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                LocalDate.parse(ev.date)
+                                    .format(DateTimeFormatter.ofPattern("d 'de' MMMM yyyy", locale)),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        TextButton(onClick = {
+                            events = events.filterNot { it.id == ev.id }
+                            CalendarEvents.save(context, events)
+                        }) { Text("✕") }
+                    }
+                }
             }
         }
 
