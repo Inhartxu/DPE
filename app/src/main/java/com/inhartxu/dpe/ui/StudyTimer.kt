@@ -1,12 +1,19 @@
 package com.inhartxu.dpe.ui
 
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,11 +29,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-// Temporizador de estudio en forma de círculo. Empieza en 0; se suma o se resta tiempo con los botones.
-// El círculo se vacía a medida que pasa el tiempo.
+// Temporizador de estudio en forma de círculo. Empieza en 0.
+// Al pulsar el círculo se abre una ventana para elegir el tiempo; al terminar suena un pitido.
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StudyTimer(modifier: Modifier = Modifier) {
     // Tiempo que queda, y el total con el que se empezó (para calcular cuánto círculo queda).
@@ -34,6 +43,10 @@ fun StudyTimer(modifier: Modifier = Modifier) {
     var total by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
+
+    // Ventana de ajustes: el tiempo que se está eligiendo antes de confirmar.
+    var showSettings by remember { mutableStateOf(false) }
+    var draft by remember { mutableIntStateOf(0) }
 
     // Cuenta hacia atrás cada segundo mientras esté en marcha.
     LaunchedEffect(running) {
@@ -48,19 +61,82 @@ fun StudyTimer(modifier: Modifier = Modifier) {
         }
     }
 
-    // Suma o resta tiempo. Sin estar en marcha, el total sigue al tiempo elegido.
-    fun adjust(seconds: Int) {
-        remaining = (remaining + seconds).coerceIn(0, 99 * 3600)
-        total = if (running) maxOf(total, remaining) else remaining
-        finished = false
+    // Pitido al terminar: tres pitidos seguidos con el volumen de alarma.
+    LaunchedEffect(finished) {
+        if (finished) {
+            val tone = try {
+                ToneGenerator(AudioManager.STREAM_ALARM, 100)
+            } catch (e: Exception) {
+                null
+            }
+            try {
+                repeat(3) {
+                    tone?.startTone(ToneGenerator.TONE_PROP_BEEP2, 400)
+                    delay(600L)
+                }
+            } finally {
+                tone?.release()
+            }
+        }
     }
 
     val track = MaterialTheme.colorScheme.surfaceVariant
     val progressColor = MaterialTheme.colorScheme.primary
     val progress = if (total > 0) remaining.toFloat() / total.toFloat() else 0f
 
+    // Ventana para elegir el tiempo: se suma o se resta y se confirma.
+    if (showSettings) {
+        AlertDialog(
+            onDismissRequest = { showSettings = false },
+            title = { Text("Tiempo de estudio") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        formatTime(draft),
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) {
+                        TextButton(onClick = { draft = clampTime(draft + 60) }) { Text("+1 min") }
+                        TextButton(onClick = { draft = clampTime(draft + 10 * 60) }) { Text("+10 min") }
+                        TextButton(onClick = { draft = clampTime(draft + 3600) }) { Text("+1 h") }
+                        TextButton(onClick = { draft = clampTime(draft + 2 * 3600) }) { Text("+2 h") }
+                        TextButton(onClick = { draft = clampTime(draft - 60) }) { Text("−1 min") }
+                        TextButton(onClick = { draft = clampTime(draft - 10 * 60) }) { Text("−10 min") }
+                        TextButton(onClick = { draft = clampTime(draft - 3600) }) { Text("−1 h") }
+                        TextButton(onClick = { draft = 0 }) { Text("Poner a 0") }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    remaining = draft
+                    total = draft
+                    finished = false
+                    showSettings = false
+                }) { Text("Confirmar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSettings = false }) { Text("Cancelar") }
+            },
+        )
+    }
+
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(170.dp), contentAlignment = Alignment.Center) {
+        // Pulsar el círculo abre los ajustes del tiempo.
+        Box(
+            Modifier
+                .size(170.dp)
+                .clickable {
+                    draft = remaining
+                    showSettings = true
+                },
+            contentAlignment = Alignment.Center,
+        ) {
             Canvas(Modifier.size(170.dp)) {
                 val stroke = 14.dp.toPx()
                 drawArc(
@@ -86,24 +162,17 @@ fun StudyTimer(modifier: Modifier = Modifier) {
 
         if (finished) {
             Text("¡Tiempo terminado!", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
-        }
-
-        // Sumar tiempo.
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { adjust(60) }) { Text("+1 min") }
-            TextButton(onClick = { adjust(10 * 60) }) { Text("+10 min") }
-            TextButton(onClick = { adjust(3600) }) { Text("+1 h") }
-        }
-        // Restar tiempo.
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { adjust(-60) }) { Text("−1 min") }
-            TextButton(onClick = { adjust(-10 * 60) }) { Text("−10 min") }
-            TextButton(onClick = { adjust(-3600) }) { Text("−1 h") }
+        } else if (remaining == 0) {
+            Text(
+                "Toca el círculo para elegir el tiempo",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
 
         // Empezar o pausar, y reiniciar a 0.
         Row(
-            Modifier.padding(top = 4.dp),
+            Modifier.padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -123,6 +192,9 @@ fun StudyTimer(modifier: Modifier = Modifier) {
         }
     }
 }
+
+// Mantiene el tiempo entre 0 y 99 horas.
+private fun clampTime(seconds: Int): Int = seconds.coerceIn(0, 99 * 3600)
 
 // Muestra el tiempo como mm:ss, o h:mm:ss si pasa de una hora.
 private fun formatTime(seconds: Int): String {
