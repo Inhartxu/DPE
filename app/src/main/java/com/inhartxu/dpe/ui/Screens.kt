@@ -553,6 +553,10 @@ private fun SubjectsPage(
 
         Spacer(Modifier.weight(1f))
 
+        // Temporizador de estudio en el centro de la pantalla.
+        StudyTimer(Modifier.align(Alignment.CenterHorizontally))
+        Spacer(Modifier.weight(1f))
+
         // Fila sobre el logo: "Aprender" a la izquierda y el calendario a la derecha.
         Row(
             Modifier
