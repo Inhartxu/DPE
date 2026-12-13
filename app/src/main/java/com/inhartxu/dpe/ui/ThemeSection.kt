@@ -1,22 +1,139 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.inhartxu.dpe.settings.ThemeSettings
 import com.inhartxu.dpe.settings.backgroundPresets
 import com.inhartxu.dpe.settings.fontPresets
 import com.inhartxu.dpe.settings.textPresets
 
-// Opciones de aspecto: fondo, color de letra, tamaño de letra y restablecer.
-// Los botones pasan a otra línea si no caben, para que no se deformen.
+// Fondo tipo tablero de ajedrez, con los dos colores que elijas en Ajustes.
+@Composable
+fun ChessBackground(light: Color, dark: Color, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawBehind {
+                val cell = 48.dp.toPx()
+                var row = 0
+                var y = 0f
+                while (y < size.height) {
+                    var col = 0
+                    var x = 0f
+                    while (x < size.width) {
+                        drawRect(
+                            color = if ((row + col) % 2 == 0) light else dark,
+                            topLeft = Offset(x, y),
+                            size = Size(cell, cell),
+                        )
+                        x += cell
+                        col++
+                    }
+                    y += cell
+                    row++
+                }
+            },
+    ) { content() }
+}
+
+// Círculo que muestra un color.
+@Composable
+private fun ColorCircle(color: Long, diameter: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(diameter)
+            .clip(CircleShape)
+            .background(Color(color))
+            .border(1.dp, Color.Gray, CircleShape),
+    )
+}
+
+// Fila con el nombre del ajuste y un círculo con el color actual. Al pulsarlo se abre la lista.
+@Composable
+private fun ColorRow(label: String, color: Long, onOpen: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f))
+        ColorCircle(color, 32.dp, Modifier.clickable { onOpen() })
+    }
+}
+
+// Ventana con todos los colores disponibles, cada uno con su círculo.
+@Composable
+private fun ColorDialog(
+    title: String,
+    colors: List<Pair<String, Long>>,
+    selected: Long,
+    onPick: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                colors.forEach { (name, value) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(value) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ColorCircle(value, 32.dp)
+                        Text(
+                            if (value == selected) "$name  ✓" else name,
+                            Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Cerrar") }
+        },
+    )
+}
+
+// Opciones de aspecto: fondo o colores del ajedrez, tamaño de letra y restablecer.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ThemeSection(
@@ -24,31 +141,38 @@ fun ThemeSection(
     onChange: (ThemeSettings) -> Unit,
     onReset: () -> Unit,
 ) {
+    var pickingBackground by remember { mutableStateOf(false) }
+    var pickingText by remember { mutableStateOf(false) }
+    var pickingLight by remember { mutableStateOf(false) }
+    var pickingDark by remember { mutableStateOf(false) }
+
     Column(Modifier.padding(top = 16.dp)) {
         Text("Aspecto", style = MaterialTheme.typography.titleMedium)
 
-        Text("Fondo", Modifier.padding(top = 8.dp))
-        FlowRow {
-            backgroundPresets.forEach { (name, color) ->
-                Button(
-                    onClick = { onChange(theme.copy(background = color)) },
-                    modifier = Modifier.padding(end = 4.dp),
-                ) { Text(name) }
-            }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Fondo en ajedrez", Modifier.weight(1f))
+            Switch(
+                checked = theme.chess,
+                onCheckedChange = { onChange(theme.copy(chess = it)) },
+            )
         }
 
-        Text("Color de letra", Modifier.padding(top = 8.dp))
-        FlowRow {
-            textPresets.forEach { (name, color) ->
-                Button(
-                    onClick = { onChange(theme.copy(text = color)) },
-                    modifier = Modifier.padding(end = 4.dp),
-                ) { Text(name) }
-            }
+        if (theme.chess) {
+            ColorRow(label = "Cuadro claro", color = theme.chessLight, onOpen = { pickingLight = true })
+            ColorRow(label = "Cuadro oscuro", color = theme.chessDark, onOpen = { pickingDark = true })
+        } else {
+            ColorRow(label = "Fondo", color = theme.background, onOpen = { pickingBackground = true })
         }
 
-        Text("Tamaño de letra", Modifier.padding(top = 8.dp))
-        FlowRow {
+        ColorRow(label = "Color de letra", color = theme.text, onOpen = { pickingText = true })
+
+        Text("Tamaño de letra", Modifier.padding(top = 12.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             fontPresets.forEach { (name, scale) ->
                 Button(
                     onClick = { onChange(theme.copy(fontScale = scale)) },
@@ -60,5 +184,57 @@ fun ThemeSection(
         Button(onClick = onReset, modifier = Modifier.padding(top = 16.dp)) {
             Text("Restablecer colores y letra")
         }
+    }
+
+    if (pickingBackground) {
+        ColorDialog(
+            title = "Fondo",
+            colors = backgroundPresets,
+            selected = theme.background,
+            onPick = { color ->
+                onChange(theme.copy(background = color))
+                pickingBackground = false
+            },
+            onDismiss = { pickingBackground = false },
+        )
+    }
+
+    if (pickingLight) {
+        ColorDialog(
+            title = "Cuadro claro",
+            colors = backgroundPresets,
+            selected = theme.chessLight,
+            onPick = { color ->
+                onChange(theme.copy(chessLight = color))
+                pickingLight = false
+            },
+            onDismiss = { pickingLight = false },
+        )
+    }
+
+    if (pickingDark) {
+        ColorDialog(
+            title = "Cuadro oscuro",
+            colors = backgroundPresets,
+            selected = theme.chessDark,
+            onPick = { color ->
+                onChange(theme.copy(chessDark = color))
+                pickingDark = false
+            },
+            onDismiss = { pickingDark = false },
+        )
+    }
+
+    if (pickingText) {
+        ColorDialog(
+            title = "Color de letra",
+            colors = textPresets,
+            selected = theme.text,
+            onPick = { color ->
+                onChange(theme.copy(text = color))
+                pickingText = false
+            },
+            onDismiss = { pickingText = false },
+        )
     }
 }

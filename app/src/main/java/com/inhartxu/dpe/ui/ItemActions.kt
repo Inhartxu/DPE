@@ -14,6 +14,9 @@ import androidx.compose.runtime.setValue
 
 enum class ItemAction { Options, Rename, Delete }
 
+// Acción del menú ⋮ de los temas: se aplica sobre los temas que se elijan.
+enum class TopicAction { Rename, Clear, Delete }
+
 // Ventana para renombrar o eliminar una asignatura o un tema.
 @Composable
 fun ItemActionsDialog(

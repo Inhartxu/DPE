@@ -2,10 +2,12 @@ package com.inhartxu.dpe.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -159,7 +163,7 @@ fun SubjectsScreen(
         )
     }
 
-    Column(Modifier.padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -180,7 +184,7 @@ fun SubjectsScreen(
         // Asignaturas en una línea horizontal, y al final el botón + para crear una nueva.
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 28.dp),
         ) {
             items(subjects) { subject ->
                 val isSelected = subject.id in selected
@@ -223,6 +227,30 @@ fun SubjectsScreen(
                 }
             }
         }
+
+        Spacer(Modifier.weight(1f))
+        DpeLogo(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+    }
+}
+
+// Logo de la app: DPE en fichas de colores.
+@Composable
+private fun DpeLogo(modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        listOf("D" to Color(0xFFE53935), "P" to Color(0xFFFFB300), "E" to Color(0xFF43A047)).forEach { (letter, color) ->
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = color,
+                modifier = Modifier.padding(horizontal = 3.dp),
+            ) {
+                Text(
+                    letter,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                )
+            }
+        }
     }
 }
 
@@ -238,17 +266,22 @@ fun SubjectScreen(
     val scope = rememberCoroutineScope()
     val topics by dao.topicsOf(subjectId).collectAsState(initial = emptyList())
     var newTitle by remember { mutableStateOf("") }
+    var showCreateTopic by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<Long>()) }
     var renaming by remember { mutableStateOf<Topic?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<TopicAction?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
 
     fun toggle(id: Long) {
         selected = if (id in selected) selected - id else selected + id
     }
 
-    val selectionMode = selected.isNotEmpty()
+    val selectionMode = selecting
     val chosen = topics.filter { it.id in selected }
     val single = chosen.singleOrNull()
 
@@ -266,6 +299,7 @@ fun SubjectScreen(
                 val title = ("Examen: " + withText.joinToString(", ") { it.title }).take(60)
                 dao.insertTopic(Topic(subjectId = subjectId, title = title, scannedText = notes, summary = summary))
                 selected = emptySet()
+                selecting = false
                 message = "Resumen para el examen creado. Lo tienes en la lista de temas."
             } catch (e: Exception) {
                 AppLog.e("GEMINI", "Fallo al resumir para el examen: ${e.message}", e)
@@ -283,6 +317,7 @@ fun SubjectScreen(
                 scope.launch { dao.updateTopic(topic.copy(title = newText)) }
                 renaming = null
                 selected = emptySet()
+                selecting = false
             },
             onDelete = {},
             onDismiss = { renaming = null },
@@ -300,6 +335,7 @@ fun SubjectScreen(
                     val toDelete = chosen
                     scope.launch { toDelete.forEach { dao.deleteTopic(it) } }
                     selected = emptySet()
+                    selecting = false
                     confirmDelete = false
                 }) { Text("Sí, eliminar") }
             },
@@ -309,48 +345,76 @@ fun SubjectScreen(
         )
     }
 
+    // Ventana para escribir el nombre de un tema nuevo.
+    if (showCreateTopic) {
+        AlertDialog(
+            onDismissRequest = {
+                showCreateTopic = false
+                newTitle = ""
+            },
+            title = { Text("Nuevo tema") },
+            text = {
+                TextField(
+                    value = newTitle,
+                    onValueChange = { newTitle = it },
+                    label = { Text("Nombre") },
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = newTitle.isNotBlank(),
+                    onClick = {
+                        val title = newTitle.trim()
+                        newTitle = ""
+                        showCreateTopic = false
+                        scope.launch { dao.insertTopic(Topic(subjectId = subjectId, title = title)) }
+                    },
+                ) { Text("Crear") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showCreateTopic = false
+                    newTitle = ""
+                }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    // Aplica la acción elegida en el menú ⋮ a los temas seleccionados.
+    fun applyPending() {
+        when (pending) {
+            TopicAction.Rename -> renaming = single
+            TopicAction.Clear -> confirmClear = true
+            TopicAction.Delete -> confirmDelete = true
+            null -> return
+        }
+        pending = null
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("¿Vaciar ${chosen.size} tema(s)?") },
+            text = { Text("Se borrarán el texto escaneado y el resumen de cada tema. Los temas se conservan.") },
+            confirmButton = {
+                Button(onClick = {
+                    val toClear = chosen
+                    scope.launch { toClear.forEach { dao.updateTopic(it.copy(scannedText = "", summary = "")) } }
+                    selected = emptySet()
+                    selecting = false
+                    confirmClear = false
+                }) { Text("Sí, vaciar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) { Text("No") }
+            },
+        )
+    }
+
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Asignaturas") }
         Text("Temas", style = MaterialTheme.typography.headlineMedium)
 
-        TextField(
-            value = newTitle,
-            onValueChange = { newTitle = it },
-            label = { Text("Nuevo tema") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
-            onClick = {
-                if (newTitle.isNotBlank()) {
-                    val title = newTitle.trim()
-                    newTitle = ""
-                    scope.launch { dao.insertTopic(Topic(subjectId = subjectId, title = title)) }
-                }
-            },
-            modifier = Modifier.padding(vertical = 8.dp),
-        ) { Text("Crear tema") }
-
-        if (selectionMode) {
-            SelectionBar(
-                count = selected.size,
-                onRename = if (single != null) ({ renaming = single }) else null,
-                onDelete = { confirmDelete = true },
-                onCancel = { selected = emptySet() },
-                extra = {
-                    Button(
-                        enabled = !busy,
-                        onClick = {
-                            val key = keys.geminiKey
-                            if (key.isNullOrBlank()) {
-                                message = "Añade tu clave de Gemini en Ajustes."
-                            } else {
-                                summarizeForExam(key)
-                            }
-                        },
-                    ) { Text("Resumir para el examen") }
-                },
-            )
-        }
 
         if (busy) CircularProgressIndicator(Modifier.padding(top = 8.dp))
         message?.let { Text(it, Modifier.padding(top = 8.dp)) }
@@ -382,7 +446,10 @@ fun SubjectScreen(
                                 onTap = {
                                     if (selectionMode) toggle(topic.id) else onOpenTopic(topic.id)
                                 },
-                                onHold = { toggle(topic.id) },
+                                onHold = {
+                                    selecting = true
+                                    toggle(topic.id)
+                                },
                             ),
                             shape = RoundedCornerShape(20.dp),
                             color = if (isSelected) {
@@ -400,6 +467,111 @@ fun SubjectScreen(
                             )
                         }
                     }
+
+                    // Botón + para crear un tema nuevo, al final de los temas.
+                    Surface(
+                        onClick = { showCreateTopic = true },
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        tonalElevation = 2.dp,
+                    ) {
+                        Text(
+                            "+",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Barra de abajo: resumir o aplicar una acción sobre los temas elegidos.
+        if (selecting) {
+            val hint = when (pending) {
+                TopicAction.Rename -> "Elige el tema para renombrar"
+                TopicAction.Clear -> "Elige los temas para vaciar"
+                TopicAction.Delete -> "Elige los temas para eliminar"
+                null -> "${selected.size} seleccionado(s)"
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(hint, Modifier.weight(1f).padding(end = 8.dp))
+                if (pending == null) {
+                    Button(
+                        enabled = !busy && selected.isNotEmpty(),
+                        onClick = {
+                            val key = keys.geminiKey
+                            if (key.isNullOrBlank()) {
+                                message = "Añade tu clave de Gemini en Ajustes."
+                            } else {
+                                summarizeForExam(key)
+                            }
+                        },
+                    ) { Text("Resumir para el examen") }
+                } else {
+                    Button(
+                        enabled = when (pending) {
+                            TopicAction.Rename -> selected.size == 1
+                            else -> selected.isNotEmpty()
+                        },
+                        onClick = { applyPending() },
+                    ) { Text("Aplicar") }
+                }
+                TextButton(onClick = {
+                    selecting = false
+                    pending = null
+                    selected = emptySet()
+                }) { Text("Cancelar") }
+            }
+        }
+
+        // Menú de tres puntos, debajo del panel de temas.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Box {
+                TextButton(onClick = { menuOpen = true }) {
+                    Text("⋮", style = MaterialTheme.typography.headlineSmall)
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Seleccionar") },
+                        onClick = {
+                            menuOpen = false
+                            pending = null
+                            selecting = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Renombrar") },
+                        onClick = {
+                            menuOpen = false
+                            selected = emptySet()
+                            pending = TopicAction.Rename
+                            selecting = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Vaciar chat") },
+                        onClick = {
+                            menuOpen = false
+                            selected = emptySet()
+                            pending = TopicAction.Clear
+                            selecting = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Eliminar") },
+                        onClick = {
+                            menuOpen = false
+                            selected = emptySet()
+                            pending = TopicAction.Delete
+                            selecting = true
+                        },
+                    )
                 }
             }
         }
