@@ -50,7 +50,7 @@ object GalleryBackdrop {
 // Dibuja la foto de la galería detrás de toda la app, con una capa del color de fondo
 // para que los textos se lean bien encima de la foto.
 @Composable
-fun GalleryBackground(content: @Composable () -> Unit) {
+fun GalleryBackground(sharp: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val version = GalleryBackdrop.version
     val image = remember(version) { loadGalleryImage(context) }
@@ -63,11 +63,14 @@ fun GalleryBackground(content: @Composable () -> Unit) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.6f)),
-            )
+            // Sin nitidez, una capa del color de fondo oscurece o aclara la foto.
+            if (!sharp) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.6f)),
+                )
+            }
         }
         content()
     }

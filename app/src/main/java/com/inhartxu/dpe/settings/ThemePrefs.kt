@@ -11,6 +11,12 @@ data class ThemeSettings(
     val pattern: Int = 0,
     val chessLight: Long = DEFAULT_CHESS_LIGHT,
     val chessDark: Long = DEFAULT_CHESS_DARK,
+    // true = foto de la galería sin capa de color encima, con sus colores reales.
+    val sharpBackground: Boolean = false,
+    // Color de los botones (los cuadraditos morados de la app).
+    val buttonColor: Long = DEFAULT_BUTTON_COLOR,
+    // false = los botones se ven solo con texto, sin el cuadradito de color.
+    val boxedButtons: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_BACKGROUND = 0xFFFFFBFEL
@@ -18,6 +24,7 @@ data class ThemeSettings(
         const val DEFAULT_FONT_SCALE = 1f
         const val DEFAULT_CHESS_LIGHT = 0xFFFFFFFFL
         const val DEFAULT_CHESS_DARK = 0xFF2B2B2BL
+        const val DEFAULT_BUTTON_COLOR = 0xFFE8DEF8L
     }
 }
 
@@ -56,6 +63,20 @@ val patternPresets = listOf(
 // Valor de dibujo de fondo para la foto de la galería. Se elige con su propio botón en Ajustes.
 const val PATTERN_GALLERY = 5
 
+// Colores disponibles para los botones.
+val buttonPresets = listOf(
+    "Lila" to 0xFFE8DEF8L,
+    "Azul" to 0xFFBBDEFBL,
+    "Verde" to 0xFFC8E6C9L,
+    "Rosa" to 0xFFF8BBD0L,
+    "Melocotón" to 0xFFFFCCBCL,
+    "Amarillo" to 0xFFFFF59DL,
+    "Turquesa" to 0xFFB2DFDBL,
+    "Gris" to 0xFFE0E0E0L,
+    "Morado fuerte" to 0xFF6750A4L,
+    "Negro" to 0xFF000000L,
+)
+
 val fontPresets = listOf(
     "Pequeña" to 0.85f,
     "Normal" to 1f,
@@ -74,6 +95,9 @@ class ThemePrefs(context: Context) {
         pattern = prefs.getInt(KEY_PATTERN, 0),
         chessLight = prefs.getLong(KEY_CHESS_LIGHT, ThemeSettings.DEFAULT_CHESS_LIGHT),
         chessDark = prefs.getLong(KEY_CHESS_DARK, ThemeSettings.DEFAULT_CHESS_DARK),
+        sharpBackground = prefs.getBoolean(KEY_SHARP_BACKGROUND, false),
+        buttonColor = prefs.getLong(KEY_BUTTON_COLOR, ThemeSettings.DEFAULT_BUTTON_COLOR),
+        boxedButtons = prefs.getBoolean(KEY_BOXED_BUTTONS, true),
     )
 
     fun save(theme: ThemeSettings) {
@@ -84,6 +108,9 @@ class ThemePrefs(context: Context) {
             .putInt(KEY_PATTERN, theme.pattern)
             .putLong(KEY_CHESS_LIGHT, theme.chessLight)
             .putLong(KEY_CHESS_DARK, theme.chessDark)
+            .putBoolean(KEY_SHARP_BACKGROUND, theme.sharpBackground)
+            .putLong(KEY_BUTTON_COLOR, theme.buttonColor)
+            .putBoolean(KEY_BOXED_BUTTONS, theme.boxedButtons)
             .apply()
     }
 
@@ -98,5 +125,8 @@ class ThemePrefs(context: Context) {
         const val KEY_PATTERN = "pattern"
         const val KEY_CHESS_LIGHT = "chess_light"
         const val KEY_CHESS_DARK = "chess_dark"
+        const val KEY_SHARP_BACKGROUND = "sharp_background"
+        const val KEY_BUTTON_COLOR = "button_color"
+        const val KEY_BOXED_BUTTONS = "boxed_buttons"
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -87,11 +88,19 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
         showSplash = false
     }
 
+    // Los botones usan el color elegido; el texto encima se pone blanco o negro según lo claro que sea.
+    val buttonColor = Color(theme.buttonColor)
+    val onButton = if (buttonColor.luminance() > 0.5f) Color.Black else Color.White
     val scheme = lightColorScheme(
         background = Color(theme.background),
         surface = Color(theme.background),
         onBackground = Color(theme.text),
         onSurface = Color(theme.text),
+        // Con cuadraditos, el botón lleva el color elegido. Sin ellos, el fondo es transparente y el texto, el color de letra.
+        primary = if (theme.boxedButtons) buttonColor else Color.Transparent,
+        onPrimary = if (theme.boxedButtons) onButton else Color(theme.text),
+        primaryContainer = if (theme.boxedButtons) buttonColor else Color.Transparent,
+        onPrimaryContainer = if (theme.boxedButtons) onButton else Color(theme.text),
     )
 
     // La foto de la galería solo se usa si existe; si no, se ve el fondo sólido.
@@ -137,7 +146,7 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
                     ) { screens() }
                     3 -> ChristmasBackground { screens() }
                     4 -> HalloweenBackground { screens() }
-                    PATTERN_GALLERY -> GalleryBackground { screens() }
+                    PATTERN_GALLERY -> GalleryBackground(sharp = theme.sharpBackground) { screens() }
                     else -> screens()
                 }
             }

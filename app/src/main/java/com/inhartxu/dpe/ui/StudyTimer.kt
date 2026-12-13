@@ -18,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -147,12 +148,15 @@ fun StudyTimer(modifier: Modifier = Modifier) {
                     running = !running
                 },
             ) { Text(if (running) "Pausar" else "Empezar") }
-            TextButton(onClick = {
-                running = false
-                remaining = 0
-                total = 0
-                finished = false
-            }) { Text("Reiniciar") }
+            OutlinedButton(
+                onClick = {
+                    running = false
+                    remaining = 0
+                    total = 0
+                    finished = false
+                },
+                shape = RoundedCornerShape(12.dp),
+            ) { Text("Reiniciar") }
         }
 
         // Panel de tiempo: aparece debajo de Empezar y Reiniciar al pulsar el círculo.

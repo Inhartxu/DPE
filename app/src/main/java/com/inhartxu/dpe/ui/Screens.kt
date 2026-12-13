@@ -1481,6 +1481,11 @@ fun SettingsScreen(
                 if (theme.pattern == PATTERN_GALLERY) onThemeChange(theme.copy(pattern = 0))
             }) { Text("Quitar foto de la galería") }
         }
+        // Nitidez de fondo: quita la capa de color para que la foto se vea con sus colores reales.
+        Button(
+            onClick = { onThemeChange(theme.copy(sharpBackground = !theme.sharpBackground)) },
+            modifier = Modifier.padding(top = 8.dp),
+        ) { Text(if (theme.sharpBackground) "Nitidez del fondo ✓" else "Nitidez del fondo") }
         message?.let { Text(it, Modifier.padding(top = 8.dp)) }
 
         ThemeSection(

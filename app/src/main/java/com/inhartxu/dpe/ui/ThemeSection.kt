@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.inhartxu.dpe.settings.ThemeSettings
 import com.inhartxu.dpe.settings.backgroundPresets
+import com.inhartxu.dpe.settings.buttonPresets
 import com.inhartxu.dpe.settings.fontPresets
 import com.inhartxu.dpe.settings.patternPresets
 import com.inhartxu.dpe.settings.textPresets
@@ -187,6 +188,7 @@ fun ThemeSection(
     var pickingText by remember { mutableStateOf(false) }
     var pickingLight by remember { mutableStateOf(false) }
     var pickingDark by remember { mutableStateOf(false) }
+    var pickingButton by remember { mutableStateOf(false) }
 
     Column(Modifier.padding(top = 16.dp)) {
         Text("Aspecto", style = MaterialTheme.typography.titleMedium)
@@ -211,6 +213,13 @@ fun ThemeSection(
         }
 
         ColorRow(label = "Color de letra", color = theme.text, onOpen = { pickingText = true })
+        ColorRow(label = "Color de los botones", color = theme.buttonColor, onOpen = { pickingButton = true })
+        Button(
+            onClick = { onChange(theme.copy(boxedButtons = !theme.boxedButtons)) },
+            modifier = Modifier.padding(top = 8.dp),
+        ) {
+            Text(if (theme.boxedButtons) "Quitar cuadraditos de los botones" else "Volver a poner los cuadraditos")
+        }
 
         Text("Tamaño de letra", Modifier.padding(top = 12.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -266,6 +275,18 @@ fun ThemeSection(
         )
     }
 
+    if (pickingButton) {
+        ColorDialog(
+            title = "Color de los botones",
+            colors = buttonPresets,
+            selected = theme.buttonColor,
+            onPick = { color ->
+                onChange(theme.copy(buttonColor = color))
+                pickingButton = false
+            },
+            onDismiss = { pickingButton = false },
+        )
+    }
     if (pickingText) {
         ColorDialog(
             title = "Color de letra",
