@@ -631,25 +631,10 @@ private fun SubjectsPage(
     }
 }
 
-// Logo de la app: DPE en fichas con los colores del tema; la P va más abajo.
+// Logo de la app: la marca de sello con las letras D, P y E en el lugar de las comas.
 @Composable
 private fun DpeLogo(modifier: Modifier = Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        listOf("D", "P", "E").forEach { letter ->
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(horizontal = 3.dp),
-            ) {
-                Text(
-                    letter,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.background,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                )
-            }
-        }
-    }
+    CurseSealLogo(modifier)
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
