@@ -329,6 +329,7 @@ private fun CalendarPage(onBack: () -> Unit) {
                             name,
                             style = MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center,
+                            color = if (numberColor != 0L) Color(numberColor) else MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -402,6 +403,7 @@ private fun CalendarPage(onBack: () -> Unit) {
                     now.format(DateTimeFormatter.ofPattern("HH:mm")),
                     style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center,
+                    color = if (numberColor != 0L) Color(numberColor) else MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
             }
