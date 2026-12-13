@@ -12,9 +12,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -38,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.inhartxu.dpe.ai.GeminiClient
 import com.inhartxu.dpe.data.ChatMessage
@@ -50,6 +55,10 @@ import com.inhartxu.dpe.settings.ApiKeyStore
 import com.inhartxu.dpe.settings.ThemeSettings
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 // Barra que aparece cuando hay elementos seleccionados.
 @Composable
@@ -74,12 +83,122 @@ private fun SelectionBar(
     }
 }
 
+// Pantalla de inicio: asignaturas en la primera página; deslizando a la izquierda aparece el calendario.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SubjectsScreen(
     dao: StudyDao,
     onOpenSubject: (Long) -> Unit,
     onSettings: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(pageCount = { 2 })
+
+    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+        if (page == 0) {
+            SubjectsPage(
+                dao = dao,
+                onOpenSubject = onOpenSubject,
+                onSettings = onSettings,
+                onCalendar = { scope.launch { pagerState.animateScrollToPage(1) } },
+            )
+        } else {
+            CalendarPage(onBack = { scope.launch { pagerState.animateScrollToPage(0) } })
+        }
+    }
+}
+
+// Página del calendario: un mes normal, de lunes a domingo, con flechas para cambiar de mes.
+@Composable
+private fun CalendarPage(onBack: () -> Unit) {
+    val locale = Locale("es", "ES")
+    val today = LocalDate.now()
+    var month by remember { mutableStateOf(YearMonth.from(today)) }
+
+    val monthName = month.atDay(1)
+        .format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+        .replaceFirstChar { it.uppercase(locale) }
+
+    // Huecos vacíos hasta el primer día del mes (la semana empieza en lunes).
+    val offset = month.atDay(1).dayOfWeek.value - 1
+    val cells: List<Int?> = List(offset) { null } + (1..month.lengthOfMonth()).toList()
+    val weeks: List<List<Int?>> = cells.chunked(7).map { row ->
+        row + List<Int?>(7 - row.size) { null }
+    }
+
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        TextButton(onClick = onBack) { Text("← Volver") }
+
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹", style = MaterialTheme.typography.headlineSmall) }
+            Text(
+                monthName,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { month = month.plusMonths(1) }) { Text("›", style = MaterialTheme.typography.headlineSmall) }
+        }
+
+        TextButton(
+            onClick = { month = YearMonth.from(today) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) { Text("Hoy") }
+
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            listOf("L", "M", "X", "J", "V", "S", "D").forEach { name ->
+                Text(
+                    name,
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        weeks.forEach { week ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                week.forEach { day ->
+                    Box(
+                        Modifier.weight(1f).padding(2.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (day != null) {
+                            val isToday = month.atDay(day) == today
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        "$day",
+                                        color = if (isToday) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onBackground
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SubjectsPage(
+    dao: StudyDao,
+    onOpenSubject: (Long) -> Unit,
+    onSettings: () -> Unit,
+    onCalendar: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val subjects by dao.subjects().collectAsState(initial = emptyList())
@@ -242,6 +361,7 @@ fun SubjectsScreen(
         ) {
             Text("Aprender", style = MaterialTheme.typography.titleLarge)
             Surface(
+                onClick = onCalendar,
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 tonalElevation = 2.dp,
