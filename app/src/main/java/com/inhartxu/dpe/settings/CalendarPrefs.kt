@@ -23,6 +23,29 @@ object CalendarPrefs {
         emptyMap()
     }
 
+    // Color de fondo de los días que tienen nombre (en formato ARGB).
+    private const val COLOR_KEY = "named_color"
+    const val DEFAULT_NAMED_COLOR = 0xFFFFCC80
+
+    fun loadNamedColor(context: Context): Long =
+        try {
+            context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+                .getLong(COLOR_KEY, DEFAULT_NAMED_COLOR)
+        } catch (e: Exception) {
+            DEFAULT_NAMED_COLOR
+        }
+
+    fun saveNamedColor(context: Context, color: Long) {
+        try {
+            context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+                .edit()
+                .putLong(COLOR_KEY, color)
+                .apply()
+        } catch (e: Exception) {
+            AppLog.e("CALENDAR", "No se pudo guardar el color: ${e.message}", e)
+        }
+    }
+
     fun save(context: Context, labels: Map<String, String>) {
         try {
             val obj = JSONObject()

@@ -32,6 +32,7 @@ import com.inhartxu.dpe.ui.ChessBackground
 import com.inhartxu.dpe.ui.HoneycombBackground
 import com.inhartxu.dpe.ui.ApiKeyScreen
 import com.inhartxu.dpe.ui.LogsScreen
+import com.inhartxu.dpe.ui.SettingsBackdrop
 import com.inhartxu.dpe.ui.SettingsScreen
 import com.inhartxu.dpe.ui.SubjectScreen
 import com.inhartxu.dpe.ui.SubjectsScreen
@@ -151,17 +152,20 @@ private fun AppScreens(
             topicId = s.topicId,
             onBack = { screen = Screen.Subject(s.subjectId) },
         )
-        Screen.Settings -> SettingsScreen(
-            keys = keys,
-            theme = theme,
-            onThemeChange = onThemeChange,
-            onBack = { screen = Screen.Subjects },
-            onLogs = { screen = Screen.Logs },
-            onAbout = { screen = Screen.About },
-            onApiKey = { screen = Screen.ApiKey },
-        )
-        Screen.Logs -> LogsScreen(onBack = { screen = Screen.Settings })
-        Screen.About -> AboutScreen(onBack = { screen = Screen.Settings })
-        Screen.ApiKey -> ApiKeyScreen(keys = keys, onBack = { screen = Screen.Settings })
+        // Todas las pantallas de ajustes muestran la foto de fondo elegida por el usuario.
+        Screen.Settings -> SettingsBackdrop {
+            SettingsScreen(
+                keys = keys,
+                theme = theme,
+                onThemeChange = onThemeChange,
+                onBack = { screen = Screen.Subjects },
+                onLogs = { screen = Screen.Logs },
+                onAbout = { screen = Screen.About },
+                onApiKey = { screen = Screen.ApiKey },
+            )
+        }
+        Screen.Logs -> SettingsBackdrop { LogsScreen(onBack = { screen = Screen.Settings }) }
+        Screen.About -> SettingsBackdrop { AboutScreen(onBack = { screen = Screen.Settings }) }
+        Screen.ApiKey -> SettingsBackdrop { ApiKeyScreen(keys = keys, onBack = { screen = Screen.Settings }) }
     }
 }

@@ -1,5 +1,8 @@
 package com.inhartxu.dpe.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -113,8 +116,20 @@ fun SubjectsScreen(
     }
 }
 
+// Colores que se pueden elegir para los días con nombre.
+private val dayColors = listOf(
+    0xFFFFCC80, // melocotón
+    0xFFA5D6A7, // verde
+    0xFF90CAF9, // azul
+    0xFFCE93D8, // lila
+    0xFFEF9A9A, // rojo suave
+    0xFFFFF59D, // amarillo
+    0xFFB0BEC5, // gris
+)
+
 // Página del calendario: un mes de lunes a domingo dentro de un cuadrado redondeado, con la hora abajo.
 // Al pulsar un día se marca y se le puede poner un nombre (por ejemplo, "Examen de Historia").
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CalendarPage(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -126,6 +141,8 @@ private fun CalendarPage(onBack: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var now by remember { mutableStateOf(LocalTime.now()) }
+    var showCalSettings by remember { mutableStateOf(false) }
+    var namedColor by remember { mutableStateOf(CalendarPrefs.loadNamedColor(context)) }
 
     // La hora se actualiza cada 30 segundos.
     LaunchedEffect(Unit) {
@@ -176,7 +193,46 @@ private fun CalendarPage(onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        TextButton(onClick = onBack) { Text("← Volver") }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("← Volver") }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { showCalSettings = !showCalSettings }) { Text("⚙ Ajustes del calendario") }
+        }
+
+        // Ajustes del calendario: el color con el que se marcan los días que tienen nombre.
+        if (showCalSettings) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("Color de los días con nombre", style = MaterialTheme.typography.titleSmall)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) {
+                        dayColors.forEach { color ->
+                            Surface(
+                                onClick = {
+                                    namedColor = color
+                                    CalendarPrefs.saveNamedColor(context, color)
+                                },
+                                shape = CircleShape,
+                                color = Color(color),
+                                border = if (namedColor == color) {
+                                    BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.size(36.dp),
+                            ) {}
+                        }
+                    }
+                }
+            }
+        }
 
         // Cuadrado redondeado con el mes y, abajo, la hora.
         Surface(
@@ -238,6 +294,7 @@ private fun CalendarPage(onBack: () -> Unit) {
                                         color = when {
                                             isToday -> MaterialTheme.colorScheme.primary
                                             isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                                            hasName -> Color(namedColor)
                                             else -> Color.Transparent
                                         },
                                         border = if (isSelected && !isToday) {
@@ -1118,6 +1175,7 @@ fun SettingsScreen(
     onAbout: () -> Unit,
     onApiKey: () -> Unit,
 ) {
+    var message by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Volver") }
         Text("Ajustes", style = MaterialTheme.typography.headlineMedium)
@@ -1125,6 +1183,29 @@ fun SettingsScreen(
         // Logs arriba para que siempre se vea, sin tener que hacer scroll.
         Button(onClick = onLogs, modifier = Modifier.padding(top = 12.dp)) { Text("Logs") }
         Button(onClick = onApiKey, modifier = Modifier.padding(top = 8.dp)) { Text("Clave de API de Gemini") }
+
+        // Foto de la galería como fondo de todas las pantallas de ajustes. No pide permisos: el selector del sistema solo da la foto elegida.
+        val context = LocalContext.current
+        val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) {
+                try {
+                    SettingsBackdropState.save(context, uri)
+                } catch (e: Exception) {
+                    AppLog.e("UI", "No se pudo guardar la foto de fondo: ${e.message}", e)
+                    message = "No se pudo usar esa foto: ${e.message}"
+                }
+            }
+        }
+        Button(
+            onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            modifier = Modifier.padding(top = 8.dp),
+        ) { Text("Foto de fondo de los ajustes") }
+        // Leer la versión hace que este botón se actualice al cambiar la foto.
+        val hasPhoto = SettingsBackdropState.version.let { SettingsBackdropState.file(context).exists() }
+        if (hasPhoto) {
+            TextButton(onClick = { SettingsBackdropState.remove(context) }) { Text("Quitar foto de fondo") }
+        }
+        message?.let { Text(it, Modifier.padding(top = 8.dp)) }
 
         ThemeSection(
             theme = theme,
