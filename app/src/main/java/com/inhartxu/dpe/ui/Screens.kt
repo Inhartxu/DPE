@@ -130,16 +130,51 @@ fun SubjectsScreen(
     }
 }
 
-// Colores que se pueden elegir para el cuadrado del calendario.
-private val cardColors = listOf(
+// Colores que se pueden elegir en los ajustes del calendario (cuadrado, números y recordatorios).
+private val calendarColors = listOf(
     0xFFFFFFFF, // blanco
+    0xFF000000, // negro
     0xFFFFF3E0, // crema
     0xFFE3F2FD, // azul claro
     0xFFE8F5E9, // verde claro
     0xFFF3E5F5, // lila claro
     0xFFFFEBEE, // rosa claro
     0xFFFFF9C4, // amarillo claro
+    0xFF2E7D32, // verde
+    0xFF1565C0, // azul
+    0xFFC62828, // rojo
+    0xFF6A1B9A, // morado
+    0xFFE65100, // naranja
+    0xFF5D4037, // marrón
+    0xFF616161, // gris
 )
+
+// Fila de colores: círculos para elegir uno, y "Por defecto" para volver al color del tema.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CalendarColorPicker(title: String, selected: Long, onPick: (Long) -> Unit) {
+    Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 8.dp),
+    ) {
+        calendarColors.forEach { color ->
+            Surface(
+                onClick = { onPick(color) },
+                shape = CircleShape,
+                color = Color(color),
+                border = if (selected == color) {
+                    BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+                } else {
+                    BorderStroke(1.dp, Color.Gray)
+                },
+                modifier = Modifier.size(36.dp),
+            ) {}
+        }
+    }
+    TextButton(onClick = { onPick(0L) }) { Text("Por defecto") }
+}
 
 // Página del calendario: un mes de lunes a domingo dentro de un cuadrado redondeado, con la hora abajo.
 // Al pulsar un día se marca y se le puede poner un nombre (por ejemplo, "Examen de Historia").
@@ -157,6 +192,8 @@ private fun CalendarPage(onBack: () -> Unit) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     var showCalSettings by remember { mutableStateOf(false) }
     var cardColor by remember { mutableStateOf(CalendarPrefs.loadCardColor(context)) }
+    var numberColor by remember { mutableStateOf(CalendarPrefs.loadNumberColor(context)) }
+    var eventsColor by remember { mutableStateOf(CalendarPrefs.loadEventsColor(context)) }
 
     // Recordatorios con fecha: lo que se escribe, el día elegido y la lista guardada.
     var events by remember { mutableStateOf(CalendarEvents.load(context)) }
@@ -227,35 +264,30 @@ private fun CalendarPage(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             ) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Color del cuadrado del calendario", style = MaterialTheme.typography.titleSmall)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) {
-                        cardColors.forEach { color ->
-                            Surface(
-                                onClick = {
-                                    cardColor = color
-                                    CalendarPrefs.saveCardColor(context, color)
-                                },
-                                shape = CircleShape,
-                                color = Color(color),
-                                border = if (cardColor == color) {
-                                    BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
-                                } else {
-                                    null
-                                },
-                                modifier = Modifier.size(36.dp),
-                            ) {}
-                        }
-                    }
-                    TextButton(
-                        onClick = {
-                            cardColor = 0L
-                            CalendarPrefs.saveCardColor(context, 0L)
+                    CalendarColorPicker(
+                        title = "Color del cuadrado del calendario",
+                        selected = cardColor,
+                        onPick = {
+                            cardColor = it
+                            CalendarPrefs.saveCardColor(context, it)
                         },
-                    ) { Text("Color por defecto") }
+                    )
+                    CalendarColorPicker(
+                        title = "Color de los números",
+                        selected = numberColor,
+                        onPick = {
+                            numberColor = it
+                            CalendarPrefs.saveNumberColor(context, it)
+                        },
+                    )
+                    CalendarColorPicker(
+                        title = "Color del cuadro de recordatorios",
+                        selected = eventsColor,
+                        onPick = {
+                            eventsColor = it
+                            CalendarPrefs.saveEventsColor(context, it)
+                        },
+                    )
                 }
             }
         }
@@ -337,10 +369,10 @@ private fun CalendarPage(onBack: () -> Unit) {
                                         ) {
                                             Text(
                                                 "$day",
-                                                color = if (isToday) {
-                                                    MaterialTheme.colorScheme.onPrimary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onBackground
+                                                color = when {
+                                                    isToday -> MaterialTheme.colorScheme.onPrimary
+                                                    numberColor != 0L -> Color(numberColor)
+                                                    else -> MaterialTheme.colorScheme.onBackground
                                                 },
                                             )
                                             // Punto si ese día tiene nombre.
@@ -400,7 +432,7 @@ private fun CalendarPage(onBack: () -> Unit) {
 
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = if (eventsColor != 0L) Color(eventsColor) else MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         ) {
             Column(Modifier.padding(16.dp)) {

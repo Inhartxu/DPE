@@ -112,9 +112,19 @@ fun SplashScreen(onFinished: () -> Unit) {
                         val tip = pt(c.tipX, c.tipY)
                         val b1 = pt(c.base1X, c.base1Y)
                         val b2 = pt(c.base2X, c.base2Y)
+                        // Los lados de la cola se curvan un poco hacia fuera, como una coma.
+                        val g = Offset((tip.x + b1.x + b2.x) / 3f, (tip.y + b1.y + b2.y) / 3f)
+                        fun bow(a: Offset, b: Offset): Offset {
+                            val mx = (a.x + b.x) / 2f
+                            val my = (a.y + b.y) / 2f
+                            return Offset(mx + (mx - g.x) * 0.35f, my + (my - g.y) * 0.35f)
+                        }
+                        val c1 = bow(tip, b1)
+                        val c2 = bow(b2, tip)
                         moveTo(tip.x, tip.y)
-                        lineTo(b1.x, b1.y)
+                        quadraticBezierTo(c1.x, c1.y, b1.x, b1.y)
                         lineTo(b2.x, b2.y)
+                        quadraticBezierTo(c2.x, c2.y, tip.x, tip.y)
                         close()
                     }
                     drawPath(tail, ink)

@@ -33,6 +33,29 @@ object CalendarPrefs {
             0L
         }
 
+    // Color de los números de los días y del cuadro de recordatorios. 0 = por defecto.
+    private const val NUMBER_COLOR_KEY = "number_color"
+    private const val EVENTS_COLOR_KEY = "events_color"
+
+    fun loadNumberColor(context: Context): Long = loadColor(context, NUMBER_COLOR_KEY)
+    fun saveNumberColor(context: Context, color: Long) = saveColor(context, NUMBER_COLOR_KEY, color)
+    fun loadEventsColor(context: Context): Long = loadColor(context, EVENTS_COLOR_KEY)
+    fun saveEventsColor(context: Context, color: Long) = saveColor(context, EVENTS_COLOR_KEY, color)
+
+    private fun loadColor(context: Context, key: String): Long = try {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getLong(key, 0L)
+    } catch (e: Exception) {
+        0L
+    }
+
+    private fun saveColor(context: Context, key: String, color: Long) {
+        try {
+            context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putLong(key, color).apply()
+        } catch (e: Exception) {
+            AppLog.e("CALENDAR", "No se pudo guardar el color: ${e.message}", e)
+        }
+    }
+
     fun saveCardColor(context: Context, color: Long) {
         try {
             context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
