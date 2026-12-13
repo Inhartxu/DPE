@@ -1201,7 +1201,8 @@ fun SettingsScreen(
             modifier = Modifier.padding(top = 8.dp),
         ) { Text("Foto de fondo de los ajustes") }
         // Leer la versión hace que este botón se actualice al cambiar la foto.
-        val hasPhoto = SettingsBackdropState.version.let { SettingsBackdropState.file(context).exists() }
+        val photoVersion = SettingsBackdropState.version
+        val hasPhoto = photoVersion >= 0 && SettingsBackdropState.file(context).exists()
         if (hasPhoto) {
             TextButton(onClick = { SettingsBackdropState.remove(context) }) { Text("Quitar foto de fondo") }
         }
