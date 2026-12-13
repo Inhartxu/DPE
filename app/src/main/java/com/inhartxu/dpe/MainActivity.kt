@@ -34,6 +34,8 @@ import com.inhartxu.dpe.ui.ApiKeyScreen
 import com.inhartxu.dpe.ui.LogsScreen
 import com.inhartxu.dpe.ui.SettingsBackdrop
 import com.inhartxu.dpe.ui.SettingsScreen
+import com.inhartxu.dpe.ui.SplashScreen
+import kotlinx.coroutines.delay
 import com.inhartxu.dpe.ui.SubjectScreen
 import com.inhartxu.dpe.ui.SubjectsScreen
 import com.inhartxu.dpe.ui.TopicScreen
@@ -73,6 +75,13 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
     var theme by remember { mutableStateOf(themePrefs.load()) }
     val baseDensity = LocalDensity.current
 
+    // Pantalla de inicio con el sello; dura un momento y luego se entra en la app.
+    var showSplash by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(1500L)
+        showSplash = false
+    }
+
     val scheme = lightColorScheme(
         background = Color(theme.background),
         surface = Color(theme.background),
@@ -90,15 +99,19 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
                 contentColor = Color(theme.text),
             ) {
                 val screens: @Composable () -> Unit = {
-                    AppScreens(
-                        dao = dao,
-                        keys = keys,
-                        theme = theme,
-                        onThemeChange = { newTheme ->
-                            theme = newTheme
-                            themePrefs.save(newTheme)
-                        },
-                    )
+                    if (showSplash) {
+                        SplashScreen()
+                    } else {
+                        AppScreens(
+                            dao = dao,
+                            keys = keys,
+                            theme = theme,
+                            onThemeChange = { newTheme ->
+                                theme = newTheme
+                                themePrefs.save(newTheme)
+                            },
+                        )
+                    }
                 }
                 when (theme.pattern) {
                     1 -> ChessBackground(

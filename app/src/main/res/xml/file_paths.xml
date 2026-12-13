@@ -3,4 +3,6 @@
     <!-- Solo se comparte el APK descargado de la actualización, desde la caché. -->
     <cache-path name="updates" path="updates/" />
     <cache-path name="logs" path="logs/" />
+    <!-- Fotos tomadas desde la página de notas, guardadas dentro de la app. -->
+    <files-path name="notes_photos" path="notes_photos/" />
 </paths>

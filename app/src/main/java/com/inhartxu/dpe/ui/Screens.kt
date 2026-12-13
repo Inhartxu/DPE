@@ -102,18 +102,19 @@ fun SubjectsScreen(
     onSettings: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val pagerState = rememberPagerState(pageCount = { 2 })
+    // Páginas: 0 = notas (a la derecha), 1 = asignaturas (inicio), 2 = calendario (a la izquierda).
+    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
 
     HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-        if (page == 0) {
-            SubjectsPage(
+        when (page) {
+            0 -> NotesPage(onBack = { scope.launch { pagerState.animateScrollToPage(1) } })
+            1 -> SubjectsPage(
                 dao = dao,
                 onOpenSubject = onOpenSubject,
                 onSettings = onSettings,
-                onCalendar = { scope.launch { pagerState.animateScrollToPage(1) } },
+                onCalendar = { scope.launch { pagerState.animateScrollToPage(2) } },
             )
-        } else {
-            CalendarPage(onBack = { scope.launch { pagerState.animateScrollToPage(0) } })
+            else -> CalendarPage(onBack = { scope.launch { pagerState.animateScrollToPage(1) } })
         }
     }
 }

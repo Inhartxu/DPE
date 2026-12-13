@@ -1,0 +1,270 @@
+package com.inhartxu.dpe.ui
+
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import com.inhartxu.dpe.log.AppLog
+import com.inhartxu.dpe.settings.NotesPhotos
+import com.inhartxu.dpe.settings.NotesPrefs
+import com.inhartxu.dpe.settings.Reminder
+import java.io.File
+
+// Página de notas: a la izquierda los recordatorios y tareas; a la derecha las fotos.
+@Composable
+fun NotesPage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var reminders by remember { mutableStateOf(NotesPrefs.load(context)) }
+    var photos by remember { mutableStateOf(NotesPhotos.list(context)) }
+    var showAdd by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    var pendingFile by remember { mutableStateOf<File?>(null) }
+    var photoToDelete by remember { mutableStateOf<File?>(null) }
+
+    // Abre la cámara; la foto se guarda en el archivo preparado para ella.
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val file = pendingFile
+        if (file != null) {
+            if (ok && file.length() > 0) {
+                photos = NotesPhotos.list(context)
+            } else {
+                file.delete()
+            }
+        }
+        pendingFile = null
+    }
+
+    fun takePhoto() {
+        try {
+            val file = NotesPhotos.newFile(context)
+            file.createNewFile()
+            pendingFile = file
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            takePicture.launch(uri)
+        } catch (e: Exception) {
+            AppLog.e("NOTES", "No se pudo abrir la cámara: ${e.message}", e)
+        }
+    }
+
+    // Ventana para escribir un recordatorio nuevo.
+    if (showAdd) {
+        AlertDialog(
+            onDismissRequest = { showAdd = false },
+            title = { Text("Nuevo recordatorio") },
+            text = {
+                TextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    label = { Text("Qué tienes que recordar o hacer") },
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = draft.isNotBlank(),
+                    onClick = {
+                        reminders = reminders + Reminder(System.currentTimeMillis(), draft.trim(), false)
+                        NotesPrefs.save(context, reminders)
+                        showAdd = false
+                    },
+                ) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAdd = false }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    // Confirmación antes de borrar una foto.
+    photoToDelete?.let { file ->
+        AlertDialog(
+            onDismissRequest = { photoToDelete = null },
+            title = { Text("¿Borrar esta foto?") },
+            confirmButton = {
+                Button(onClick = {
+                    file.delete()
+                    photos = NotesPhotos.list(context)
+                    photoToDelete = null
+                }) { Text("Borrar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { photoToDelete = null }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        TextButton(onClick = onBack) { Text("← Volver") }
+        Text(
+            "Notas",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+        )
+
+        Row(
+            Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Izquierda: recordatorios y tareas.
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                tonalElevation = 2.dp,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            ) {
+                Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState())) {
+                    Text("Recordatorios", style = MaterialTheme.typography.titleMedium)
+                    Button(
+                        onClick = {
+                            draft = ""
+                            showAdd = true
+                        },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) { Text("+ Añadir") }
+
+                    reminders.forEach { r ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = r.done,
+                                onCheckedChange = {
+                                    reminders = reminders.map { if (it.id == r.id) it.copy(done = !it.done) else it }
+                                    NotesPrefs.save(context, reminders)
+                                },
+                            )
+                            Text(
+                                r.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                textDecoration = if (r.done) TextDecoration.LineThrough else null,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = {
+                                reminders = reminders.filterNot { it.id == r.id }
+                                NotesPrefs.save(context, reminders)
+                            }) { Text("✕") }
+                        }
+                    }
+
+                    if (reminders.isEmpty()) {
+                        Text(
+                            "Nada por ahora.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            }
+
+            // Derecha: fotos guardadas dentro de la app.
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                tonalElevation = 2.dp,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            ) {
+                Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState())) {
+                    Text("Fotos", style = MaterialTheme.typography.titleMedium)
+                    Button(
+                        onClick = { takePhoto() },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) { Text("📷 Tomar foto") }
+
+                    photos.chunked(2).forEach { pair ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            pair.forEach { file ->
+                                PhotoThumb(
+                                    file = file,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { photoToDelete = file },
+                                )
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+
+                    if (photos.isEmpty()) {
+                        Text(
+                            "Aún no hay fotos.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Miniatura de una foto. Al pulsarla se puede borrar.
+@Composable
+private fun PhotoThumb(file: File, modifier: Modifier, onClick: () -> Unit) {
+    val bitmap = remember(file.path, file.lastModified()) { decodeThumb(file) }
+    Box(
+        modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text("Sin imagen", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+// Carga la foto reducida para que las miniaturas no gasten mucha memoria.
+private fun decodeThumb(file: File): ImageBitmap? = try {
+    val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+    BitmapFactory.decodeFile(file.absolutePath, options)?.asImageBitmap()
+} catch (e: Exception) {
+    AppLog.e("NOTES", "No se pudo cargar una foto: ${e.message}", e)
+    null
+}
