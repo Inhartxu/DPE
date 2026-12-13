@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -235,20 +236,22 @@ fun SubjectsScreen(
     }
 }
 
-// Logo de la app: DPE en fichas de colores.
+// Logo de la app: DPE en fichas con los colores del tema; la P va más abajo.
 @Composable
 private fun DpeLogo(modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         listOf("D", "P", "E").forEach { letter ->
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = Color.Black,
-                modifier = Modifier.padding(horizontal = 3.dp),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .padding(horizontal = 3.dp)
+                    .offset(y = if (letter == "P") 10.dp else 0.dp),
             ) {
                 Text(
                     letter,
                     style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.background,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                 )
             }
@@ -287,8 +290,10 @@ fun SubjectScreen(
     val chosen = topics.filter { it.id in selected }
     val single = chosen.singleOrNull()
 
-    fun summarizeForExam(apiKey: String) {
-        val withText = chosen.filter { it.scannedText.isNotBlank() }
+    // Crea un tema nuevo con el resumen de los temas indicados.
+    // Si `fromSelection` es true, además se limpia la selección.
+    fun summarizeTopics(apiKey: String, source: List<Topic>, prefix: String, fromSelection: Boolean) {
+        val withText = source.filter { it.scannedText.isNotBlank() }
         if (withText.isEmpty()) {
             message = "Los temas seleccionados todavía no tienen texto escaneado."
             return
@@ -298,13 +303,15 @@ fun SubjectScreen(
             try {
                 val notes = withText.joinToString("\n\n") { "## ${it.title}\n${it.scannedText}" }
                 val summary = GeminiClient.summarizeForExam(apiKey, notes)
-                val title = ("Examen: " + withText.joinToString(", ") { it.title }).take(60)
+                val title = (prefix + withText.joinToString(", ") { it.title }).take(60)
                 dao.insertTopic(Topic(subjectId = subjectId, title = title, scannedText = notes, summary = summary))
-                selected = emptySet()
-                selecting = false
-                message = "Resumen para el examen creado. Lo tienes en la lista de temas."
+                if (fromSelection) {
+                    selected = emptySet()
+                    selecting = false
+                }
+                message = "Resumen creado. Lo tienes en la lista de temas."
             } catch (e: Exception) {
-                AppLog.e("GEMINI", "Fallo al resumir para el examen: ${e.message}", e)
+                AppLog.e("GEMINI", "Fallo al resumir: ${e.message}", e)
                 message = "No se pudo resumir: ${e.message}"
             } finally {
                 busy = false
@@ -506,7 +513,7 @@ fun SubjectScreen(
                             if (key.isNullOrBlank()) {
                                 message = "Añade tu clave de Gemini en Ajustes."
                             } else {
-                                summarizeForExam(key)
+                                summarizeTopics(key, chosen, "Examen: ", fromSelection = true)
                             }
                         },
                     ) { Text("Resumir para el examen") }
@@ -527,8 +534,23 @@ fun SubjectScreen(
             }
         }
 
-        // Menú de tres puntos, debajo del panel de temas.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        // Resumir todos los temas de la asignatura, y menú de tres puntos.
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Button(
+                enabled = !busy && !selecting && topics.isNotEmpty(),
+                onClick = {
+                    val key = keys.geminiKey
+                    if (key.isNullOrBlank()) {
+                        message = "Añade tu clave de Gemini en Ajustes."
+                    } else {
+                        summarizeTopics(key, topics, "Todos los temas: ", fromSelection = false)
+                    }
+                },
+            ) { Text("Resumir todos los temas") }
+            Spacer(Modifier.weight(1f))
             Box {
                 TextButton(onClick = { menuOpen = true }) {
                     Text("⋮", style = MaterialTheme.typography.headlineSmall)
@@ -594,6 +616,7 @@ fun TopicScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
     var confirmDeleteTopic by remember { mutableStateOf(false) }
+    var mindMap by remember { mutableStateOf<MindMap?>(null) }
     val chat by dao.chatOf(topicId).collectAsState(initial = emptyList())
 
     if (topic == null) {
@@ -624,6 +647,12 @@ fun TopicScreen(
             },
             onCancel = { scanning = false },
         )
+        return
+    }
+
+    // Mapa mental generado por Gemini; ocupa toda la pantalla hasta que se vuelve.
+    mindMap?.let { map ->
+        MindMapView(map = map, onBack = { mindMap = null })
         return
     }
 
@@ -691,6 +720,34 @@ fun TopicScreen(
                         onClick = {
                             menuOpen = false
                             showRename = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Pasar a mapa mental") },
+                        enabled = !busy,
+                        onClick = {
+                            menuOpen = false
+                            val key = keys.geminiKey
+                            val source = topic.scannedText.ifBlank { topic.summary }
+                            when {
+                                key.isNullOrBlank() -> message = "Añade tu clave de Gemini en Ajustes."
+                                source.isBlank() -> message = "Este tema todavía no tiene texto escaneado."
+                                else -> {
+                                    busy = true
+                                    scope.launch {
+                                        try {
+                                            val raw = GeminiClient.mindMap(key, source)
+                                            mindMap = MindMapParser.parse(raw)
+                                            message = null
+                                        } catch (e: Exception) {
+                                            AppLog.e("GEMINI", "Fallo al crear el mapa mental: ${e.message}", e)
+                                            message = "No se pudo crear el mapa mental: ${e.message}"
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                }
+                            }
                         },
                     )
                 }

@@ -49,6 +49,17 @@ object GeminiClient {
                 "pasos importantes, y al final 5 posibles preguntas de examen con su respuesta.\n\n$notes",
         )
 
+    // Mapa mental en JSON: tema central, resumen y ramas con cada concepto y su explicación.
+    suspend fun mindMap(apiKey: String, notes: String): String =
+        generate(
+            apiKey,
+            "Eres un profesor. Con estos apuntes, crea un mapa mental en español. " +
+                "Responde SOLO con JSON válido, sin texto antes ni después, con esta forma exacta: " +
+                "{\"titulo\": \"tema central\", \"resumen\": \"resumen de 2 a 3 frases\", " +
+                "\"ramas\": [{\"concepto\": \"idea clave corta\", \"explicacion\": \"qué es, cómo se hace o qué incluye, en 1 a 3 frases\"}]} " +
+                "Incluye entre 4 y 7 ramas.\n\n$notes",
+        )
+
     suspend fun ask(apiKey: String, notes: String, summary: String, question: String): String =
         generate(
             apiKey,
