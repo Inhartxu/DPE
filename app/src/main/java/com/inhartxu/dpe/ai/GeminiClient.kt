@@ -63,6 +63,14 @@ object GeminiClient {
                 "Incluye entre 4 y 7 ramas.$TONO\n\n$notes",
         )
 
+    // Traducción de los apuntes al idioma elegido (por ejemplo "inglés").
+    suspend fun translate(apiKey: String, text: String, language: String): String =
+        generate(
+            apiKey,
+            "Traduce al $language el siguiente texto de apuntes. Mantén la misma estructura, los números " +
+                "y los títulos. Responde solo con la traducción.$TONO\n\n$text",
+        )
+
     suspend fun ask(apiKey: String, notes: String, summary: String, question: String): String =
         generate(
             apiKey,

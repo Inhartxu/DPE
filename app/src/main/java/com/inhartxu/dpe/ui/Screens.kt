@@ -1,5 +1,7 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.material3.OutlinedButton
+import com.inhartxu.dpe.settings.ElementColors
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -662,10 +664,10 @@ private fun SubjectsPage(
         Text(
             text = school.ifBlank { "Toca para escribir el nombre de tu escuela" },
             style = MaterialTheme.typography.titleMedium,
-            color = if (school.isBlank()) {
-                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-            } else {
-                MaterialTheme.colorScheme.onBackground
+            color = when {
+                school.isBlank() -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                ElementColors.load(context, ElementColors.SCHOOL) != 0L -> Color(ElementColors.load(context, ElementColors.SCHOOL))
+                else -> MaterialTheme.colorScheme.onBackground
             },
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -677,7 +679,10 @@ private fun SubjectsPage(
                 .padding(vertical = 4.dp),
         )
 
-        DpeLogo(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
+        DpeLogo(
+            Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp),
+            tile = ElementColors.load(context, ElementColors.LOGO),
+        )
 
         if (selectionMode) {
             SelectionBar(
@@ -722,7 +727,9 @@ private fun SubjectsPage(
                 Surface(
                     onClick = { showCreate = true },
                     shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = ElementColors.load(context, ElementColors.ADD_SUBJECT).let {
+                        if (it == 0L) MaterialTheme.colorScheme.secondaryContainer else Color(it)
+                    },
                     tonalElevation = 2.dp,
                 ) {
                     Text(
@@ -776,7 +783,9 @@ private fun SubjectsPage(
                 Surface(
                     onClick = { pickingCourse = true },
                     shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = ElementColors.load(context, ElementColors.CALENDAR_BUTTON).let {
+                        if (it == 0L) MaterialTheme.colorScheme.secondaryContainer else Color(it)
+                    },
                     tonalElevation = 2.dp,
                 ) {
                     Text(
@@ -884,12 +893,12 @@ private fun SubjectsPage(
 
 // Logo de la app dentro de la pantalla: DPE en fichas con los colores del tema.
 @Composable
-private fun DpeLogo(modifier: Modifier = Modifier) {
+private fun DpeLogo(modifier: Modifier = Modifier, tile: Long = 0L) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         listOf("D", "P", "E").forEach { letter ->
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.onBackground,
+                color = if (tile != 0L) Color(tile) else MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(horizontal = 3.dp),
             ) {
                 Text(
@@ -945,7 +954,7 @@ fun SubjectScreen(
         busy = true
         scope.launch {
             try {
-                val notes = withText.joinToString("\n\n") { "## ${it.title}\n${it.scannedText}" }
+                val notes = withText.joinToString("\n\n") { "## ${it.title}\n${plainScan(it.scannedText)}" }
                 val summary = GeminiClient.summarizeForExam(apiKey, notes)
                 val title = (prefix + withText.joinToString(", ") { it.title }).take(60)
                 dao.insertTopic(Topic(subjectId = subjectId, title = title, scannedText = notes, summary = summary))
@@ -1261,6 +1270,8 @@ fun TopicScreen(
     var showRename by remember { mutableStateOf(false) }
     var confirmDeleteTopic by remember { mutableStateOf(false) }
     var mindMap by remember { mutableStateOf<MindMap?>(null) }
+    var translating by remember { mutableStateOf(false) }
+    var translation by remember { mutableStateOf<Pair<String, String>?>(null) }
     val chat by dao.chatOf(topicId).collectAsState(initial = emptyList())
 
     if (topic == null) {
@@ -1279,7 +1290,7 @@ fun TopicScreen(
                             context = context,
                             photo = photo,
                         )
-                        dao.updateTopic(topic.copy(scannedText = listOf(topic.scannedText, text).filter { it.isNotBlank() }.joinToString("\n\n")))
+                        dao.updateTopic(topic.copy(scannedText = listOf(topic.scannedText, text).filter { it.isNotBlank() }.joinToString(SCAN_SEP)))
                         message = "Texto guardado."
                     } catch (e: Exception) {
                         AppLog.e("OCR", "No se pudo leer la foto: ${e.message}", e)
@@ -1372,7 +1383,7 @@ fun TopicScreen(
                         onClick = {
                             menuOpen = false
                             val key = keys.geminiKey
-                            val source = topic.scannedText.ifBlank { topic.summary }
+                            val source = plainScan(topic.scannedText).ifBlank { topic.summary }
                             when {
                                 key.isNullOrBlank() -> message = "Añade tu clave de Gemini en Ajustes."
                                 source.isBlank() -> message = "Este tema todavía no tiene texto escaneado."
@@ -1399,7 +1410,63 @@ fun TopicScreen(
         }
         Text(topic.title, style = MaterialTheme.typography.headlineMedium)
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Traducir los apuntes a otro idioma; la traducción sale en una tarjeta debajo.
+        Row(
+            Modifier.padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf("Español", "Inglés", "Euskera").forEach { label ->
+                OutlinedButton(
+                    enabled = !busy && !translating && topic.scannedText.isNotBlank(),
+                    onClick = {
+                        val key = keys.geminiKey
+                        if (key.isNullOrBlank()) {
+                            message = "Añade tu clave de Gemini en Ajustes."
+                            return@OutlinedButton
+                        }
+                        translating = true
+                        translation = null
+                        scope.launch {
+                            try {
+                                val text = GeminiClient.translate(key, plainScan(topic.scannedText), label.lowercase())
+                                translation = label to text
+                                message = null
+                            } catch (e: Exception) {
+                                AppLog.e("GEMINI", "Fallo al traducir: ${e.message}", e)
+                                message = e.message
+                            } finally {
+                                translating = false
+                            }
+                        }
+                    },
+                ) { Text(label) }
+            }
+        }
+        if (translating) {
+            Text("Traduciendo…", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+        }
+        translation?.let { (label, text) ->
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Traducción al $label",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { translation = null }) { Text("Cerrar") }
+                    }
+                    SimpleMarkdown(text, Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             Button(onClick = { scanning = true }) { Text("Escanear") }
             Button(
                 enabled = !busy && topic.scannedText.isNotBlank(),
@@ -1412,7 +1479,7 @@ fun TopicScreen(
                     busy = true
                     scope.launch {
                         try {
-                            val summary = GeminiClient.summarize(key, topic.scannedText)
+                            val summary = GeminiClient.summarize(key, plainScan(topic.scannedText))
                             dao.updateTopic(topic.copy(summary = summary))
                             message = null
                         } catch (e: Exception) {
@@ -1453,7 +1520,7 @@ fun TopicScreen(
         }
 
         Text("Texto escaneado", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-        Text(topic.scannedText.ifBlank { "Todavía no has escaneado nada." })
+        ScanBlocksView(topic.scannedText, Modifier.padding(top = 8.dp))
 
         Text("Dudas", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
         // Historial del chat de dudas, guardado en el móvil.
@@ -1499,7 +1566,7 @@ fun TopicScreen(
                 scope.launch {
                     dao.insertMessage(ChatMessage(topicId = topicId, fromUser = true, text = q))
                     try {
-                        val reply = GeminiClient.ask(key, topic.scannedText, topic.summary, q)
+                        val reply = GeminiClient.ask(key, plainScan(topic.scannedText), topic.summary, q)
                         dao.insertMessage(ChatMessage(topicId = topicId, fromUser = false, text = reply))
                     } catch (e: Exception) {
                         AppLog.e("GEMINI", "Fallo al preguntar: ${e.message}", e)
@@ -1588,6 +1655,24 @@ fun SettingsScreen(
             ) { Text(if (splashStyle == value) "$label ✓" else label) }
         }
         message?.let { Text(it, Modifier.padding(top = 8.dp)) }
+
+        // Colores de cada cosa de la pantalla de inicio y de Notas: se eligen aquí.
+        var elementColors by remember { mutableStateOf(ElementColors.loadAll(context)) }
+        Text(
+            "Colores de cada cosa",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 24.dp),
+        )
+        ElementColors.labels.forEach { (key, label) ->
+            CalendarColorPicker(
+                title = label,
+                selected = elementColors[key] ?: 0L,
+                onPick = { color ->
+                    elementColors = elementColors + (key to color)
+                    ElementColors.save(context, key, color)
+                },
+            )
+        }
 
         ThemeSection(
             theme = theme,

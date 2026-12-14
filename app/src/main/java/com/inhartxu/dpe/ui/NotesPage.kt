@@ -1,5 +1,7 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.ui.graphics.Color
+import com.inhartxu.dpe.settings.ElementColors
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,6 +57,10 @@ import java.util.Locale
 @Composable
 fun NotesPage(onBack: () -> Unit) {
     val context = LocalContext.current
+    // Color de las tarjetas (Recordatorios y Fotos), elegido en Ajustes.
+    val notesCardColor = ElementColors.load(context, ElementColors.NOTES).let {
+        if (it == 0L) MaterialTheme.colorScheme.surfaceVariant else Color(it)
+    }
     var reminders by remember { mutableStateOf(NotesPrefs.load(context)) }
     var photos by remember { mutableStateOf(NotesPhotos.list(context)) }
     var showAdd by remember { mutableStateOf(false) }
@@ -186,7 +192,7 @@ fun NotesPage(onBack: () -> Unit) {
             Surface(
                 onClick = { openNotes = true },
                 shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                color = notesCardColor,
                 tonalElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
@@ -238,7 +244,7 @@ fun NotesPage(onBack: () -> Unit) {
             // Abajo: fotos guardadas dentro de la app, en cuadrícula de tres por fila.
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                color = notesCardColor,
                 tonalElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
