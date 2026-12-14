@@ -58,13 +58,9 @@ import java.util.Locale
 fun NotesPage(onBack: () -> Unit) {
     val context = LocalContext.current
     // Color de las tarjetas (Recordatorios y Fotos), elegido en Ajustes.
-    val notesCardColor = ElementColors.load(context, ElementColors.NOTES).let {
-        if (it == 0L) MaterialTheme.colorScheme.surfaceVariant else Color(it)
-    }
+    val notesCardColor = LocalButtonColor.current
     // Texto dentro de las tarjetas: negro o blanco según el color elegido, para que se lea.
-    val notesContentColor = ElementColors.load(context, ElementColors.NOTES).let {
-        if (it == 0L) MaterialTheme.colorScheme.onSurface else contrastOn(Color(it))
-    }
+    val notesContentColor = contrastOn(notesCardColor)
     var reminders by remember { mutableStateOf(NotesPrefs.load(context)) }
     var photos by remember { mutableStateOf(NotesPhotos.list(context)) }
     var showAdd by remember { mutableStateOf(false) }

@@ -1,5 +1,6 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
@@ -400,6 +401,14 @@ private fun CalendarPage(onBack: () -> Unit) {
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) { Text("Hoy") }
 
+                // Cuadradito con el color de los cuadritos detrás de los días y de la hora.
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = LocalButtonColor.current,
+                    contentColor = contrastOn(LocalButtonColor.current),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                ) {
+                Column(Modifier.padding(8.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     listOf("L", "M", "X", "J", "V", "S", "D").forEach { name ->
                         Text(
@@ -483,6 +492,8 @@ private fun CalendarPage(onBack: () -> Unit) {
                     color = if (numberColor != 0L) Color(numberColor) else MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
+                }
+                }
             }
         }
 
@@ -727,10 +738,10 @@ private fun SubjectsPage(
         Text(
             text = school.ifBlank { "Toca para escribir el nombre de tu escuela" },
             style = MaterialTheme.typography.titleMedium,
-            color = when {
-                school.isBlank() -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-                ElementColors.load(context, ElementColors.SCHOOL) != 0L -> Color(ElementColors.load(context, ElementColors.SCHOOL))
-                else -> MaterialTheme.colorScheme.onBackground
+            color = if (school.isBlank()) {
+                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+            } else {
+                MaterialTheme.colorScheme.onBackground
             },
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -744,7 +755,7 @@ private fun SubjectsPage(
 
         DpeLogo(
             Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp),
-            tile = ElementColors.load(context, ElementColors.LOGO),
+            tile = LocalButtonColor.current,
         )
 
         if (selectionMode) {
@@ -790,12 +801,8 @@ private fun SubjectsPage(
                 Surface(
                     onClick = { showCreate = true },
                     shape = RoundedCornerShape(20.dp),
-                    color = ElementColors.load(context, ElementColors.ADD_SUBJECT).let {
-                        if (it == 0L) MaterialTheme.colorScheme.secondaryContainer else Color(it)
-                    },
-                    contentColor = ElementColors.load(context, ElementColors.ADD_SUBJECT).let {
-                        if (it == 0L) MaterialTheme.colorScheme.onSecondaryContainer else contrastOn(Color(it))
-                    },
+                    color = LocalButtonColor.current,
+                    contentColor = contrastOn(LocalButtonColor.current),
                     tonalElevation = 2.dp,
                 ) {
                     Text(
@@ -847,9 +854,7 @@ private fun SubjectsPage(
                 Surface(
                     onClick = { pickingCourse = true },
                     shape = RoundedCornerShape(20.dp),
-                    color = ElementColors.load(context, ElementColors.CALENDAR_BUTTON).let {
-                        if (it == 0L) MaterialTheme.colorScheme.secondaryContainer else Color(it)
-                    },
+                    color = LocalButtonColor.current,
                     tonalElevation = 2.dp,
                 ) {
                     Text(
@@ -957,12 +962,12 @@ private fun SubjectsPage(
 
 // Logo de la app dentro de la pantalla: DPE en fichas con los colores del tema.
 @Composable
-private fun DpeLogo(modifier: Modifier = Modifier, tile: Long = 0L) {
+private fun DpeLogo(modifier: Modifier = Modifier, tile: Color = Color.Unspecified) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         listOf("D", "P", "E").forEach { letter ->
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (tile != 0L) Color(tile) else MaterialTheme.colorScheme.onBackground,
+                color = if (tile.isSpecified) tile else MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(horizontal = 3.dp),
             ) {
                 Text(
@@ -1746,13 +1751,9 @@ fun SettingsScreen(
         }
         message?.let { Text(it, Modifier.padding(top = 8.dp)) }
 
-        // Colores de cada cosa de la pantalla de inicio y de Notas: se eligen aquí.
+        // Letra de los resúmenes: se elige con el círculo arcoíris.
         var elementColors by remember { mutableStateOf(ElementColors.loadAll(context)) }
-        Text(
-            "Colores de cada cosa",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 24.dp),
-        )
+        Spacer(Modifier.height(16.dp))
         // Un círculo arcoíris por cada cosa: al tocarlo salen los colores y el que elijas se aplica a esa cosa.
         var openColorKey by remember { mutableStateOf<String?>(null) }
         ElementColors.labels.forEach { (key, label) ->

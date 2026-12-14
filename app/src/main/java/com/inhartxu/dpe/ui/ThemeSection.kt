@@ -213,7 +213,7 @@ fun ThemeSection(
         }
 
         ColorRow(label = "Color de letra", color = theme.text, onOpen = { pickingText = true })
-        ColorRow(label = "Color de los botones", color = theme.buttonColor, onOpen = { pickingButton = true })
+        ColorRow(label = "Color de los cuadritos", color = theme.buttonColor, onOpen = { pickingButton = true })
         Button(
             onClick = { onChange(theme.copy(boxedButtons = !theme.boxedButtons)) },
             modifier = Modifier.padding(top = 8.dp),
@@ -277,7 +277,7 @@ fun ThemeSection(
 
     if (pickingButton) {
         ColorDialog(
-            title = "Color de los botones",
+            title = "Color de los cuadritos",
             colors = buttonPresets,
             selected = theme.buttonColor,
             onPick = { color ->

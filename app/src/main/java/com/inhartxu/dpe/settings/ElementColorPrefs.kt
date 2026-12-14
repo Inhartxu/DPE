@@ -15,11 +15,6 @@ object ElementColors {
 
     // Nombre que se muestra en Ajustes para cada elemento.
     val labels = listOf(
-        NOTES to "Tarjetas de Notas",
-        SCHOOL to "Nombre de la escuela",
-        LOGO to "Logo DPE",
-        ADD_SUBJECT to "Botón +",
-        CALENDAR_BUTTON to "Botón del calendario",
         SUMMARY to "Letra de los resúmenes",
     )
 

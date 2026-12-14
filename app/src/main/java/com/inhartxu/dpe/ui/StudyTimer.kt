@@ -93,7 +93,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
         }
     }
 
-    val track = MaterialTheme.colorScheme.surfaceVariant
+    val track = LocalButtonColor.current
     val progressColor = MaterialTheme.colorScheme.primary
     val progress = if (total > 0) remaining.toFloat() / total.toFloat() else 0f
 
