@@ -103,11 +103,17 @@ fun MindMapView(map: MindMap, onBack: () -> Unit) {
             }
         }
 
+        // Resumen: título grande y el texto debajo, bien legible.
         if (map.summary.isNotBlank()) {
             Text(
+                "Resumen",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+            )
+            Text(
                 map.summary,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
         }
 
@@ -121,20 +127,21 @@ fun MindMapView(map: MindMap, onBack: () -> Unit) {
                     shape = RoundedCornerShape(28.dp),
                     color = bubbleColors[index % bubbleColors.size],
                     tonalElevation = 2.dp,
-                    modifier = Modifier.width(120.dp),
+                    modifier = Modifier.width(140.dp),
                 ) {
                     Text(
                         branch.concept,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         color = Color.Black,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 18.dp),
                     )
                 }
                 Spacer(Modifier.width(12.dp))
+                // Explicación en letra grande: cómo se hace o qué incluye.
                 Text(
                     branch.explanation,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
             }

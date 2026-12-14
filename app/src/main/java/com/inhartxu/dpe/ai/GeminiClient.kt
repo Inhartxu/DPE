@@ -33,11 +33,14 @@ object GeminiClient {
     // Prueba rápida para comprobar que la clave funciona. Devuelve la respuesta del modelo.
     suspend fun ping(apiKey: String): String = generate(apiKey, "Responde solo con la palabra OK.")
 
+    // Tono de todas las respuestas: amable, sencillo y apto para toda la familia.
+    private const val TONO = " Usa un tono amable, sencillo y apto para toda la familia. No uses asteriscos, almohadillas ni guiones como formato; escribe los títulos y las listas con texto normal y saltos de línea."
+
     suspend fun summarize(apiKey: String, notes: String): String =
         generate(
             apiKey,
             "Resume en español, de forma clara y para estudiar, los siguientes apuntes. " +
-                "Usa puntos clave y destaca lo importante.\n\n$notes",
+                "Usa puntos clave y destaca lo importante.$TONO\n\n$notes",
         )
 
     // Resumen pensado para preparar un examen a partir de varios temas.
@@ -46,7 +49,7 @@ object GeminiClient {
             apiKey,
             "Eres un profesor que prepara a un estudiante para un examen. Con estos apuntes, " +
                 "escribe en español un resumen para estudiar: ideas clave, definiciones, fórmulas o " +
-                "pasos importantes, y al final 5 posibles preguntas de examen con su respuesta.\n\n$notes",
+                "pasos importantes, y al final 5 posibles preguntas de examen con su respuesta.$TONO\n\n$notes",
         )
 
     // Mapa mental en JSON: tema central, resumen y ramas con cada concepto y su explicación.
@@ -57,13 +60,13 @@ object GeminiClient {
                 "Responde SOLO con JSON válido, sin texto antes ni después, con esta forma exacta: " +
                 "{\"titulo\": \"tema central\", \"resumen\": \"resumen de 2 a 3 frases\", " +
                 "\"ramas\": [{\"concepto\": \"idea clave corta\", \"explicacion\": \"qué es, cómo se hace o qué incluye, en 1 a 3 frases\"}]} " +
-                "Incluye entre 4 y 7 ramas.\n\n$notes",
+                "Incluye entre 4 y 7 ramas.$TONO\n\n$notes",
         )
 
     suspend fun ask(apiKey: String, notes: String, summary: String, question: String): String =
         generate(
             apiKey,
-            "Eres un profesor que ayuda a un estudiante. Responde en español usando el contexto.\n\n" +
+            "Eres un profesor que ayuda a un estudiante. Responde en español usando el contexto.$TONO\n\n" +
                 "APUNTES:\n$notes\n\nRESUMEN:\n$summary\n\nDUDA:\n$question",
         )
 

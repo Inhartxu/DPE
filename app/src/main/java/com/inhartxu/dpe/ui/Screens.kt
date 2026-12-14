@@ -40,6 +40,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -1444,10 +1445,9 @@ fun TopicScreen(
                     )
                 }
             } else {
-                Text(
+                SimpleMarkdown(
                     topic.summary.ifBlank { "Aún no hay resumen." },
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp),
+                    Modifier.padding(16.dp),
                 )
             }
         }
@@ -1456,11 +1456,34 @@ fun TopicScreen(
         Text(topic.scannedText.ifBlank { "Todavía no has escaneado nada." })
 
         Text("Dudas", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+        // Historial del chat de dudas, guardado en el móvil.
+        // Cada mensaje en su tarjeta: tuyo en color claro y el de Gemini en gris.
+        chat.forEach { message ->
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = if (message.fromUser) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        if (message.fromUser) "Tú" else "Profesor",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    SimpleMarkdown(message.text, Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+        // La barra para escribir va debajo de la última respuesta, para no tener que subir.
         TextField(
             value = question,
             onValueChange = { question = it },
             label = { Text("Escribe tu duda") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         Button(
             enabled = !busy && question.isNotBlank(),
@@ -1488,13 +1511,6 @@ fun TopicScreen(
             },
             modifier = Modifier.padding(vertical = 8.dp),
         ) { Text("Preguntar") }
-        // Historial del chat de dudas, guardado en el móvil.
-        chat.forEach { message ->
-            Text(
-                if (message.fromUser) "Tú: ${message.text}" else message.text,
-                Modifier.padding(top = 8.dp),
-            )
-        }
     }
 }
 
