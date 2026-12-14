@@ -43,6 +43,7 @@ val backgroundPresets = listOf(
     "Gris claro" to 0xFFECEFF1L,
     "Gris oscuro" to 0xFF2B2B2BL,
     "Negro" to 0xFF000000L,
+    "Rojo Navidad" to 0xFF460204L,
 )
 
 val textPresets = listOf(
@@ -51,6 +52,7 @@ val textPresets = listOf(
     "Blanco" to 0xFFFFFFFFL,
     "Azul" to 0xFF1565C0L,
     "Verde" to 0xFF2E7D32L,
+    "Rojo Navidad" to 0xFF460204L,
 )
 
 // Dibujos de fondo disponibles.
@@ -77,6 +79,7 @@ val buttonPresets = listOf(
     "Gris" to 0xFFE0E0E0L,
     "Morado fuerte" to 0xFF6750A4L,
     "Negro" to 0xFF000000L,
+    "Rojo Navidad" to 0xFF460204L,
 )
 
 val fontPresets = listOf(

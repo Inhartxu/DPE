@@ -9,7 +9,6 @@ object ElementColors {
     const val NOTES = "notes_cards"
     const val SCHOOL = "school"
     const val LOGO = "logo"
-    const val TIMER = "timer"
     const val ADD_SUBJECT = "add_subject"
     const val CALENDAR_BUTTON = "calendar_button"
 
@@ -18,7 +17,6 @@ object ElementColors {
         NOTES to "Tarjetas de Notas",
         SCHOOL to "Nombre de la escuela",
         LOGO to "Logo DPE",
-        TIMER to "Círculo del temporizador",
         ADD_SUBJECT to "Botón +",
         CALENDAR_BUTTON to "Botón del calendario",
     )

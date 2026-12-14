@@ -93,9 +93,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
         }
     }
 
-    // Color del círculo, elegido en Ajustes; si no hay ninguno, el del tema.
-    val timerColor = ElementColors.load(LocalContext.current, ElementColors.TIMER)
-    val track = if (timerColor != 0L) Color(timerColor) else MaterialTheme.colorScheme.surfaceVariant
+    val track = MaterialTheme.colorScheme.surfaceVariant
     val progressColor = MaterialTheme.colorScheme.primary
     val progress = if (total > 0) remaining.toFloat() / total.toFloat() else 0f
 

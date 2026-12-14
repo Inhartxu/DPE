@@ -1,5 +1,9 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import com.inhartxu.dpe.ai.AppScope
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.OutlinedButton
 import com.inhartxu.dpe.settings.ElementColors
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -156,11 +160,16 @@ private val calendarColors = listOf(
     0xFFFFF9C4, // amarillo claro
     0xFF2E7D32, // verde
     0xFF1565C0, // azul
-    0xFFC62828, // rojo
+    0xFF460204, // rojo oscuro de Navidad (del fondo de las fotos)
     0xFF6A1B9A, // morado
     0xFFE65100, // naranja
     0xFF5D4037, // marrón
     0xFF616161, // gris
+)
+
+// Colores del círculo arcoíris de Ajustes.
+private val rainbowColors = listOf(
+    Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red,
 )
 
 // Fila de colores: círculos para elegir uno, y "Por defecto" para volver al color del tema.
@@ -729,6 +738,9 @@ private fun SubjectsPage(
                     shape = RoundedCornerShape(20.dp),
                     color = ElementColors.load(context, ElementColors.ADD_SUBJECT).let {
                         if (it == 0L) MaterialTheme.colorScheme.secondaryContainer else Color(it)
+                    },
+                    contentColor = ElementColors.load(context, ElementColors.ADD_SUBJECT).let {
+                        if (it == 0L) MaterialTheme.colorScheme.onSecondaryContainer else contrastOn(Color(it))
                     },
                     tonalElevation = 2.dp,
                 ) {
@@ -1545,11 +1557,32 @@ fun TopicScreen(
                 }
             }
         }
+        if (busy) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+                    Text("Profesor: Pensando…", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+        }
         // La barra para escribir va debajo de la última respuesta, para no tener que subir.
         TextField(
             value = question,
             onValueChange = { question = it },
             label = { Text("Escribe tu duda") },
+            colors = TextFieldDefaults.colors(
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                cursorColor = MaterialTheme.colorScheme.onSurface,
+                focusedIndicatorColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         Button(
@@ -1563,7 +1596,7 @@ fun TopicScreen(
                 val q = question
                 question = ""
                 busy = true
-                scope.launch {
+                AppScope.scope.launch {
                     dao.insertMessage(ChatMessage(topicId = topicId, fromUser = true, text = q))
                     try {
                         val reply = GeminiClient.ask(key, plainScan(topic.scannedText), topic.summary, q)
@@ -1663,15 +1696,40 @@ fun SettingsScreen(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 24.dp),
         )
+        // Un círculo arcoíris por cada cosa: al tocarlo salen los colores y el que elijas se aplica a esa cosa.
+        var openColorKey by remember { mutableStateOf<String?>(null) }
         ElementColors.labels.forEach { (key, label) ->
-            CalendarColorPicker(
-                title = label,
-                selected = elementColors[key] ?: 0L,
-                onPick = { color ->
-                    elementColors = elementColors + (key to color)
-                    ElementColors.save(context, key, color)
-                },
-            )
+            val chosen = elementColors[key] ?: 0L
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Brush.sweepGradient(rainbowColors))
+                        .clickable { openColorKey = if (openColorKey == key) null else key },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    // En el centro, el color ya elegido (si hay alguno).
+                    if (chosen != 0L) {
+                        Box(Modifier.size(18.dp).clip(CircleShape).background(Color(chosen)))
+                    }
+                }
+            }
+            if (openColorKey == key) {
+                CalendarColorPicker(
+                    title = "Elige un color para $label",
+                    selected = chosen,
+                    onPick = { color ->
+                        elementColors = elementColors + (key to color)
+                        ElementColors.save(context, key, color)
+                        openColorKey = null
+                    },
+                )
+            }
         }
 
         ThemeSection(

@@ -61,6 +61,10 @@ fun NotesPage(onBack: () -> Unit) {
     val notesCardColor = ElementColors.load(context, ElementColors.NOTES).let {
         if (it == 0L) MaterialTheme.colorScheme.surfaceVariant else Color(it)
     }
+    // Texto dentro de las tarjetas: negro o blanco según el color elegido, para que se lea.
+    val notesContentColor = ElementColors.load(context, ElementColors.NOTES).let {
+        if (it == 0L) MaterialTheme.colorScheme.onSurface else contrastOn(Color(it))
+    }
     var reminders by remember { mutableStateOf(NotesPrefs.load(context)) }
     var photos by remember { mutableStateOf(NotesPhotos.list(context)) }
     var showAdd by remember { mutableStateOf(false) }
@@ -193,6 +197,7 @@ fun NotesPage(onBack: () -> Unit) {
                 onClick = { openNotes = true },
                 shape = RoundedCornerShape(24.dp),
                 color = notesCardColor,
+                contentColor = notesContentColor,
                 tonalElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
@@ -245,6 +250,7 @@ fun NotesPage(onBack: () -> Unit) {
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = notesCardColor,
+                contentColor = notesContentColor,
                 tonalElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
