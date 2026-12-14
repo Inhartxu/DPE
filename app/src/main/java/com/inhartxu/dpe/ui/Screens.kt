@@ -967,7 +967,7 @@ private fun DpeLogo(modifier: Modifier = Modifier, tile: Color = Color.Unspecifi
         listOf("D", "P", "E").forEach { letter ->
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (tile.isSpecified) tile else MaterialTheme.colorScheme.onBackground,
+                color = if (tile != Color.Unspecified) tile else MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(horizontal = 3.dp),
             ) {
                 Text(
