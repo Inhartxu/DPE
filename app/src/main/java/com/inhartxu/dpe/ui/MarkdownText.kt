@@ -1,5 +1,6 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,8 +28,8 @@ private val rule = Regex("^\\s*-{3,}\\s*$")
 // Muestra el texto de Gemini con formato sencillo: títulos (#), negritas (**), listas y líneas (---).
 // Todo en letra grande y con espacio, para que se lea sin agobio.
 @Composable
-fun SimpleMarkdown(text: String, modifier: Modifier = Modifier) {
-    val bodyStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 30.sp)
+fun SimpleMarkdown(text: String, modifier: Modifier = Modifier, textColor: Color = Color.Unspecified) {
+    val bodyStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 30.sp, color = textColor)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         text.lines().forEach { raw ->
             val line = raw.trimEnd()
@@ -39,7 +40,7 @@ fun SimpleMarkdown(text: String, modifier: Modifier = Modifier) {
                 rule.matches(line) -> HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 heading != null -> Text(
                     inlineBold(heading.groupValues[1]),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = textColor),
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 bullet != null -> Row {

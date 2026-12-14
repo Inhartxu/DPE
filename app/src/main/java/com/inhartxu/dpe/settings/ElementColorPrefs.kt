@@ -11,6 +11,7 @@ object ElementColors {
     const val LOGO = "logo"
     const val ADD_SUBJECT = "add_subject"
     const val CALENDAR_BUTTON = "calendar_button"
+    const val SUMMARY = "summary"
 
     // Nombre que se muestra en Ajustes para cada elemento.
     val labels = listOf(
@@ -19,6 +20,7 @@ object ElementColors {
         LOGO to "Logo DPE",
         ADD_SUBJECT to "Botón +",
         CALENDAR_BUTTON to "Botón del calendario",
+        SUMMARY to "Letra de los resúmenes",
     )
 
     fun load(context: Context, key: String): Long = try {

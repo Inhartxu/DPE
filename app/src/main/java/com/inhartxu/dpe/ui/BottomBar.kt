@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 
-// Barra de abajo: lápiz (apuntes) a la izquierda, libros (inicio) en medio y calendario a la derecha.
+// Barra de abajo: lápiz (apuntes), libros (inicio), calendario y QR (instalar la app).
 // page: 0 = apuntes, 1 = asignaturas (inicio), 2 = calendario.
 @Composable
 fun AppBottomBar(selectedPage: Int, onSelect: (Int) -> Unit) {
@@ -35,6 +35,11 @@ fun AppBottomBar(selectedPage: Int, onSelect: (Int) -> Unit) {
             selected = selectedPage == 2,
             onClick = { onSelect(2) },
             icon = { CalendarIcon() },
+        )
+        NavigationBarItem(
+            selected = selectedPage == 3,
+            onClick = { onSelect(3) },
+            icon = { QrIcon() },
         )
     }
 }
@@ -108,5 +113,20 @@ private fun PencilIcon() {
             }
             drawPath(tip, tint)
         }
+    }
+}
+
+// Icono de código QR: tres esquinas y unos cuadraditos.
+@Composable
+private fun QrIcon() {
+    val tint = LocalContentColor.current
+    Canvas(Modifier.size(26.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.1f
+        listOf(Offset(w * 0.1f, h * 0.1f), Offset(w * 0.62f, h * 0.1f), Offset(w * 0.1f, h * 0.62f)).forEach { o ->
+            drawRect(tint, topLeft = o, size = Size(w * 0.28f, h * 0.28f), style = Stroke(stroke))
+        }
+        drawRect(tint, topLeft = Offset(w * 0.66f, h * 0.66f), size = Size(w * 0.22f, h * 0.22f))
     }
 }

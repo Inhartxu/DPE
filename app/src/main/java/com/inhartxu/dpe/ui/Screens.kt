@@ -1,5 +1,7 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.foundation.layout.weight
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import com.inhartxu.dpe.ai.AppScope
@@ -125,7 +127,7 @@ fun SubjectsScreen(
 ) {
     val scope = rememberCoroutineScope()
     // Páginas: 0 = notas (a la derecha), 1 = asignaturas (inicio), 2 = calendario (a la izquierda).
-    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
+    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 4 })
 
     Column(Modifier.fillMaxSize()) {
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { page ->
@@ -137,7 +139,8 @@ fun SubjectsScreen(
                     onSettings = onSettings,
                     onCalendar = { scope.launch { pagerState.animateScrollToPage(2) } },
                 )
-                else -> CalendarPage(onBack = { scope.launch { pagerState.animateScrollToPage(1) } })
+                2 -> CalendarPage(onBack = { scope.launch { pagerState.animateScrollToPage(1) } })
+                else -> QrPage()
             }
         }
         // Barra de abajo: calendario, libros (inicio) y lápiz (apuntes).
@@ -196,7 +199,72 @@ private fun CalendarColorPicker(title: String, selected: Long, onPick: (Long) ->
             ) {}
         }
     }
-    TextButton(onClick = { onPick(0L) }) { Text("Por defecto") }
+    TextButton(
+        onClick = { onPick(0L) },
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+    ) { Text("Por defecto") }
+}
+
+// Fila con el nombre del color y un círculo arcoíris; al tocarlo salen los colores para elegir.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CalendarColorChoice(
+    id: String,
+    label: String,
+    chosen: Long,
+    openId: String?,
+    onOpen: (String?) -> Unit,
+    onPick: (Long) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Brush.sweepGradient(rainbowColors))
+                .clickable { onOpen(if (openId == id) null else id) },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (chosen != 0L) {
+                Box(Modifier.size(18.dp).clip(CircleShape).background(Color(chosen)))
+            }
+        }
+    }
+    if (openId == id) {
+        CalendarColorPicker(
+            title = "Elige un color para $label",
+            selected = chosen,
+            onPick = { color ->
+                onPick(color)
+                onOpen(null)
+            },
+        )
+    }
+}
+
+// Página de ajustes del calendario: colores del cuadrado, de los números y del cuadro de recordatorios.
+@Composable
+private fun CalendarSettingsPage(
+    cardColor: Long,
+    onCardColor: (Long) -> Unit,
+    numberColor: Long,
+    onNumberColor: (Long) -> Unit,
+    eventsColor: Long,
+    onEventsColor: (Long) -> Unit,
+    onBack: () -> Unit,
+) {
+    var openId by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        TextButton(onClick = onBack) { Text("← Volver al calendario") }
+        Text("Ajustes del calendario", style = MaterialTheme.typography.headlineMedium)
+        CalendarColorChoice("card", "Color del cuadrado del calendario", cardColor, openId, { openId = it }, onCardColor)
+        CalendarColorChoice("number", "Color de los números", numberColor, openId, { openId = it }, onNumberColor)
+        CalendarColorChoice("events", "Color del cuadro de recordatorios", eventsColor, openId, { openId = it }, onEventsColor)
+    }
 }
 
 // Página del calendario: un mes de lunes a domingo dentro de un cuadrado redondeado, con la hora abajo.
@@ -272,47 +340,34 @@ private fun CalendarPage(onBack: () -> Unit) {
         )
     }
 
+    // Ajustes del calendario: se abren en su propia página, con un círculo arcoíris por cada color.
+    if (showCalSettings) {
+        CalendarSettingsPage(
+            cardColor = cardColor,
+            onCardColor = {
+                cardColor = it
+                CalendarPrefs.saveCardColor(context, it)
+            },
+            numberColor = numberColor,
+            onNumberColor = {
+                numberColor = it
+                CalendarPrefs.saveNumberColor(context, it)
+            },
+            eventsColor = eventsColor,
+            onEventsColor = {
+                eventsColor = it
+                CalendarPrefs.saveEventsColor(context, it)
+            },
+            onBack = { showCalSettings = false },
+        )
+        return
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("← Volver") }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { showCalSettings = !showCalSettings }) { Text("⚙ Ajustes del calendario") }
-        }
-
-        // Ajustes del calendario: el color del cuadrado que lo rodea.
-        if (showCalSettings) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    CalendarColorPicker(
-                        title = "Color del cuadrado del calendario",
-                        selected = cardColor,
-                        onPick = {
-                            cardColor = it
-                            CalendarPrefs.saveCardColor(context, it)
-                        },
-                    )
-                    CalendarColorPicker(
-                        title = "Color de los números",
-                        selected = numberColor,
-                        onPick = {
-                            numberColor = it
-                            CalendarPrefs.saveNumberColor(context, it)
-                        },
-                    )
-                    CalendarColorPicker(
-                        title = "Color del cuadro de recordatorios",
-                        selected = eventsColor,
-                        onPick = {
-                            eventsColor = it
-                            CalendarPrefs.saveEventsColor(context, it)
-                        },
-                    )
-                }
-            }
         }
 
         // Cuadrado redondeado con el mes y, abajo, la hora.
@@ -758,8 +813,6 @@ private fun SubjectsPage(
 
         // Temporizador de estudio en el centro de la pantalla.
         StudyTimer(Modifier.align(Alignment.CenterHorizontally))
-        // Contador: el número sube al pulsar el botón de abajo.
-        TapCounter(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp))
         Spacer(Modifier.weight(1f))
 
         // Fila justo encima de la barra de abajo: "Aprender", el curso y el botón 📅.
@@ -1222,7 +1275,7 @@ fun SubjectScreen(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Seleccionar") },
+                        text = { Text("Seleccionar", color = Color.Black) },
                         onClick = {
                             menuOpen = false
                             pending = null
@@ -1230,7 +1283,7 @@ fun SubjectScreen(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Renombrar") },
+                        text = { Text("Renombrar", color = Color.Black) },
                         onClick = {
                             menuOpen = false
                             selected = emptySet()
@@ -1239,7 +1292,7 @@ fun SubjectScreen(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Vaciar chat") },
+                        text = { Text("Vaciar chat", color = Color.Black) },
                         onClick = {
                             menuOpen = false
                             selected = emptySet()
@@ -1248,7 +1301,7 @@ fun SubjectScreen(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Eliminar") },
+                        text = { Text("Eliminar", color = Color.Black) },
                         onClick = {
                             menuOpen = false
                             selected = emptySet()
@@ -1369,28 +1422,28 @@ fun TopicScreen(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Eliminar chat") },
+                        text = { Text("Eliminar chat", color = Color.Black) },
                         onClick = {
                             menuOpen = false
                             scope.launch { dao.clearChat(topicId) }
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Eliminar tema") },
+                        text = { Text("Eliminar tema", color = Color.Black) },
                         onClick = {
                             menuOpen = false
                             confirmDeleteTopic = true
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Renombrar") },
+                        text = { Text("Renombrar", color = Color.Black) },
                         onClick = {
                             menuOpen = false
                             showRename = true
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Pasar a mapa mental") },
+                        text = { Text("Pasar a mapa mental", color = Color.Black) },
                         enabled = !busy,
                         onClick = {
                             menuOpen = false
@@ -1524,9 +1577,14 @@ fun TopicScreen(
                     )
                 }
             } else {
+                // Letra del resumen: el color que elijas en Ajustes (por defecto, el del tema).
+                val summaryColor = ElementColors.load(context, ElementColors.SUMMARY).let {
+                    if (it == 0L) Color.Unspecified else Color(it)
+                }
                 SimpleMarkdown(
                     topic.summary.ifBlank { "Aún no hay resumen." },
                     Modifier.padding(16.dp),
+                    textColor = summaryColor,
                 )
             }
         }

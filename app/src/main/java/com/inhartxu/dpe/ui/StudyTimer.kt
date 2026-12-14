@@ -101,7 +101,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
         // Pulsar el círculo abre o cierra el panel de tiempo.
         Box(
             Modifier
-                .size(170.dp)
+                .size(130.dp)
                 .clickable {
                     if (showSettings) {
                         showSettings = false
@@ -112,7 +112,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(170.dp)) {
+            Canvas(Modifier.size(130.dp)) {
                 val stroke = 14.dp.toPx()
                 drawArc(
                     color = track,
@@ -131,7 +131,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
             }
             Text(
                 formatTime(remaining),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.titleLarge,
             )
         }
 
