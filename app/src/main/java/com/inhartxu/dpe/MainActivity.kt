@@ -3,6 +3,7 @@ package com.inhartxu.dpe
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
@@ -43,6 +44,7 @@ import com.inhartxu.dpe.ui.ApiKeyScreen
 import com.inhartxu.dpe.ui.LogsScreen
 import com.inhartxu.dpe.ui.SettingsScreen
 import com.inhartxu.dpe.ui.SplashScreen
+import com.inhartxu.dpe.ui.Snowflakes
 import com.inhartxu.dpe.ui.SubjectScreen
 import com.inhartxu.dpe.ui.SubjectsScreen
 import com.inhartxu.dpe.ui.TopicScreen
@@ -137,19 +139,24 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
                         )
                     }
                 }
-                when (pattern) {
-                    1 -> ChessBackground(
-                        light = Color(theme.chessLight),
-                        dark = Color(theme.chessDark),
-                    ) { screens() }
-                    2 -> HoneycombBackground(
-                        fill = Color(theme.chessLight),
-                        line = Color(theme.chessDark),
-                    ) { screens() }
-                    3 -> ChristmasBackground { screens() }
-                    4 -> HalloweenBackground { screens() }
-                    PATTERN_GALLERY -> GalleryBackground(sharp = theme.sharpBackground) { screens() }
-                    else -> screens()
+                // Fondo (dibujo, foto o color), copos de nieve si están activados y, encima, la app.
+                Box(Modifier.fillMaxSize()) {
+                    when (pattern) {
+                        1 -> ChessBackground(
+                            light = Color(theme.chessLight),
+                            dark = Color(theme.chessDark),
+                        ) {}
+                        2 -> HoneycombBackground(
+                            fill = Color(theme.chessLight),
+                            line = Color(theme.chessDark),
+                        ) {}
+                        3 -> ChristmasBackground {}
+                        4 -> HalloweenBackground {}
+                        PATTERN_GALLERY -> GalleryBackground(sharp = theme.sharpBackground) {}
+                        else -> {}
+                    }
+                    if (theme.snowflakes) Snowflakes()
+                    screens()
                 }
             }
         }

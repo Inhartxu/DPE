@@ -55,7 +55,6 @@ private const val SPLASH_FADE_MS = 500
 // Animaciones de la pantalla de carga, elegibles en Ajustes.
 const val SPLASH_NAVIDAD = 0      // bola de Navidad con nuestro logo, balanceándose
 const val SPLASH_POR_DEFECTO = 1  // nuestro logo girando
-const val SPLASH_DOOM = 2         // cara de Doom en el centro y asteriscos girando alrededor
 
 private val INK = Color(0xFF111111) // negro
 
@@ -104,7 +103,6 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
             when (style) {
                 SPLASH_POR_DEFECTO -> drawSpinningSeal(phase, measurer)
-                SPLASH_DOOM -> drawDoomSpin(phase, measurer)
                 else -> drawPendulumBall(phase, progress.value, measurer)
             }
         }
@@ -169,47 +167,6 @@ private fun DrawScope.drawSpinningSeal(phase: Float, measurer: TextMeasurer) {
         commas.forEach { c -> drawComma(c, cx, cy, u, INK) }
         commas.forEach { c -> drawCommaLetter(c, cx, cy, u, measurer, Color.White) }
     }
-}
-
-// Doom: la cara en el centro y tres asteriscos (comas) girando alrededor.
-private fun DrawScope.drawDoomSpin(phase: Float, measurer: TextMeasurer) {
-    val cx = size.width / 2f
-    val cy = size.height * 0.42f
-    val r = minOf(size.width, size.height) * 0.14f
-    drawDoomFace(cx, cy, r)
-
-    val u = r * 0.28f / 9f
-    val ringR = r * 1.9f
-    for (i in 0 until 3) {
-        val c = commas[i]
-        val a = Math.toRadians((phase * 360f + i * 120f).toDouble())
-        val px = cx + ringR * sin(a).toFloat()
-        val py = cy - ringR * cos(a).toFloat()
-        // Cada asterisco se dibuja de forma que su cabeza quede en el punto del anillo.
-        val hx = ((c.headX - 54.0) * u).toFloat()
-        val hy = ((c.headY - 54.0) * u).toFloat()
-        drawComma(c, px - hx, py - hy, u, INK)
-    }
-}
-
-// Cara sencilla de Doom: casco marrón, visera oscura con ojos verdes y boca.
-private fun DrawScope.drawDoomFace(cx: Float, cy: Float, r: Float) {
-    drawCircle(Color(0xFF6D4C41), radius = r, center = Offset(cx, cy))
-    drawCircle(Color(0xFFE0A87A), radius = r * 0.72f, center = Offset(cx, cy + r * 0.12f))
-    drawRoundRect(
-        color = Color(0xFF263238),
-        topLeft = Offset(cx - r * 0.55f, cy - r * 0.12f),
-        size = Size(r * 1.1f, r * 0.34f),
-        cornerRadius = CornerRadius(r * 0.12f),
-    )
-    drawCircle(Color(0xFF7CFC00), radius = r * 0.09f, center = Offset(cx - r * 0.22f, cy + r * 0.05f))
-    drawCircle(Color(0xFF7CFC00), radius = r * 0.09f, center = Offset(cx + r * 0.22f, cy + r * 0.05f))
-    drawLine(
-        color = Color(0xFF3E2723),
-        start = Offset(cx - r * 0.25f, cy + r * 0.45f),
-        end = Offset(cx + r * 0.25f, cy + r * 0.45f),
-        strokeWidth = r * 0.07f,
-    )
 }
 
 // Bola de Navidad roja y brillante, con tapa dorada y lazo, y nuestro logo en blanco dentro.

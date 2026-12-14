@@ -2,7 +2,7 @@ package com.inhartxu.dpe.settings
 
 import android.content.Context
 
-// Animación de la pantalla de carga elegida en Ajustes. Ver SPLASH_NAVIDAD, SPLASH_POR_DEFECTO y SPLASH_DOOM.
+// Animación de la pantalla de carga elegida en Ajustes. Ver SPLASH_NAVIDAD y SPLASH_POR_DEFECTO.
 object SplashPrefs {
     private const val FILE = "dpe_splash"
     private const val KEY = "animation"

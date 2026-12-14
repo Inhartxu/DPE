@@ -17,6 +17,8 @@ data class ThemeSettings(
     val buttonColor: Long = DEFAULT_BUTTON_COLOR,
     // false = los botones se ven solo con texto, sin el cuadradito de color.
     val boxedButtons: Boolean = true,
+    // Copos de nieve que caen por detrás de la app.
+    val snowflakes: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_BACKGROUND = 0xFFFFFBFEL
@@ -98,6 +100,7 @@ class ThemePrefs(context: Context) {
         sharpBackground = prefs.getBoolean(KEY_SHARP_BACKGROUND, false),
         buttonColor = prefs.getLong(KEY_BUTTON_COLOR, ThemeSettings.DEFAULT_BUTTON_COLOR),
         boxedButtons = prefs.getBoolean(KEY_BOXED_BUTTONS, true),
+        snowflakes = prefs.getBoolean(KEY_SNOWFLAKES, true),
     )
 
     fun save(theme: ThemeSettings) {
@@ -111,6 +114,7 @@ class ThemePrefs(context: Context) {
             .putBoolean(KEY_SHARP_BACKGROUND, theme.sharpBackground)
             .putLong(KEY_BUTTON_COLOR, theme.buttonColor)
             .putBoolean(KEY_BOXED_BUTTONS, theme.boxedButtons)
+            .putBoolean(KEY_SNOWFLAKES, theme.snowflakes)
             .apply()
     }
 
@@ -128,5 +132,6 @@ class ThemePrefs(context: Context) {
         const val KEY_SHARP_BACKGROUND = "sharp_background"
         const val KEY_BUTTON_COLOR = "button_color"
         const val KEY_BOXED_BUTTONS = "boxed_buttons"
+        const val KEY_SNOWFLAKES = "snowflakes"
     }
 }

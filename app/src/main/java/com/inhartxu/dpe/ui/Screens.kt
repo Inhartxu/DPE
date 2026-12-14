@@ -635,7 +635,19 @@ private fun SubjectsPage(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text("Asignaturas", style = MaterialTheme.typography.headlineMedium)
-            TextButton(onClick = onSettings) { Text("⚙", style = MaterialTheme.typography.headlineSmall) }
+            // Engranaje de Ajustes sobre un cuadrito amarillo para que se vea bien.
+            Surface(
+                onClick = onSettings,
+                shape = RoundedCornerShape(12.dp),
+                color = LocalButtonColor.current,
+            ) {
+                Text(
+                    "⚙",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = highlightTextColor(),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
         }
 
         if (selectionMode) {
@@ -654,36 +666,26 @@ private fun SubjectsPage(
         ) {
             items(subjects) { subject ->
                 val isSelected = subject.id in selected
-                // Cada asignatura lleva su gorro de Navidad encima del cuadradito.
-                Box(contentAlignment = Alignment.TopCenter) {
-                    Surface(
-                        modifier = Modifier
-                            .padding(top = 50.dp)
-                            .tapOrHold(
-                                onTap = {
-                                    if (selectionMode) toggle(subject.id) else onOpenSubject(subject.id)
-                                },
-                                onHold = { toggle(subject.id) },
-                            ),
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
+                Surface(
+                    modifier = Modifier.tapOrHold(
+                        onTap = {
+                            if (selectionMode) toggle(subject.id) else onOpenSubject(subject.id)
                         },
-                        tonalElevation = 2.dp,
-                    ) {
-                        Text(
-                            subject.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                        )
-                    }
-                    Image(
-                        painter = painterResource(R.drawable.gorro_navidad),
-                        contentDescription = null,
-                        modifier = Modifier.size(width = 34.dp, height = 60.dp),
+                        onHold = { toggle(subject.id) },
+                    ),
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    },
+                    tonalElevation = 2.dp,
+                ) {
+                    Text(
+                        subject.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                     )
                 }
             }
@@ -1538,6 +1540,10 @@ fun SettingsScreen(
             onClick = { onThemeChange(theme.copy(sharpBackground = !theme.sharpBackground)) },
             modifier = Modifier.padding(top = 8.dp),
         ) { Text(if (theme.sharpBackground) "Nitidez del fondo ✓" else "Nitidez del fondo") }
+        Button(
+            onClick = { onThemeChange(theme.copy(snowflakes = !theme.snowflakes)) },
+            modifier = Modifier.padding(top = 8.dp),
+        ) { Text(if (theme.snowflakes) "Copos de nieve ✓" else "Copos de nieve") }
         // Animación de la pantalla de carga.
         var splashStyle by remember { mutableStateOf(SplashPrefs.load(context)) }
         Text(
@@ -1548,7 +1554,6 @@ fun SettingsScreen(
         listOf(
             "Navidad" to SPLASH_NAVIDAD,
             "Por defecto" to SPLASH_POR_DEFECTO,
-            "Doom" to SPLASH_DOOM,
         ).forEach { (label, value) ->
             Button(
                 onClick = {
