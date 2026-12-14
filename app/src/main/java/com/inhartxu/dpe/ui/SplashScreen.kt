@@ -140,8 +140,8 @@ private fun DrawScope.drawPendulumBall(phase: Float, progress: Float, measurer: 
     val r = minOf(size.width, size.height) * 0.15f
     val len = size.height * 0.42f
     val pivot = Offset(size.width / 2f, 0f)
-    // Ángulo: empieza con 18 grados y se va apagando hasta casi cero al final.
-    val amp = Math.toRadians(18.0 * (1.0 - progress * 0.95)).toFloat()
+    // Ángulo: empieza con 24 grados y se va apagando hasta casi cero al final.
+    val amp = Math.toRadians(24.0 * (1.0 - progress * 0.95)).toFloat()
     val theta = amp * sin(phase * 2.0 * PI).toFloat()
     val cx = pivot.x + len * sin(theta)
     val cy = pivot.y + len * cos(theta)

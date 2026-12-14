@@ -120,17 +120,24 @@ fun SubjectsScreen(
     // Páginas: 0 = notas (a la derecha), 1 = asignaturas (inicio), 2 = calendario (a la izquierda).
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
 
-    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-        when (page) {
-            0 -> NotesPage(onBack = { scope.launch { pagerState.animateScrollToPage(1) } })
-            1 -> SubjectsPage(
-                dao = dao,
-                onOpenSubject = onOpenSubject,
-                onSettings = onSettings,
-                onCalendar = { scope.launch { pagerState.animateScrollToPage(2) } },
-            )
-            else -> CalendarPage(onBack = { scope.launch { pagerState.animateScrollToPage(1) } })
+    Column(Modifier.fillMaxSize()) {
+        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { page ->
+            when (page) {
+                0 -> NotesPage(onBack = { scope.launch { pagerState.animateScrollToPage(1) } })
+                1 -> SubjectsPage(
+                    dao = dao,
+                    onOpenSubject = onOpenSubject,
+                    onSettings = onSettings,
+                    onCalendar = { scope.launch { pagerState.animateScrollToPage(2) } },
+                )
+                else -> CalendarPage(onBack = { scope.launch { pagerState.animateScrollToPage(1) } })
+            }
         }
+        // Barra de abajo: calendario, libros (inicio) y lápiz (apuntes).
+        AppBottomBar(
+            selectedPage = pagerState.currentPage,
+            onSelect = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
+        )
     }
 }
 
@@ -650,6 +657,27 @@ private fun SubjectsPage(
             }
         }
 
+        // Nombre de la escuela, justo encima del logo. Sin marco: se toca para escribirlo o cambiarlo.
+        Text(
+            text = school.ifBlank { "Toca para escribir el nombre de tu escuela" },
+            style = MaterialTheme.typography.titleMedium,
+            color = if (school.isBlank()) {
+                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+            } else {
+                MaterialTheme.colorScheme.onBackground
+            },
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    schoolDraft = school
+                    editingSchool = true
+                }
+                .padding(vertical = 4.dp),
+        )
+
+        DpeLogo(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
+
         if (selectionMode) {
             SelectionBar(
                 count = selected.size,
@@ -714,7 +742,7 @@ private fun SubjectsPage(
         TapCounter(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp))
         Spacer(Modifier.weight(1f))
 
-        // Fila sobre el logo: "Aprender" a la izquierda y el calendario a la derecha.
+        // Fila justo encima de la barra de abajo: "Aprender", el curso y el botón 📅.
         Row(
             Modifier
                 .fillMaxWidth()
@@ -822,25 +850,6 @@ private fun SubjectsPage(
             )
         }
 
-        // Nombre de la escuela, justo encima del logo. Sin marco: se toca para escribirlo o cambiarlo.
-        Text(
-            text = school.ifBlank { "Toca para escribir el nombre de tu escuela" },
-            style = MaterialTheme.typography.titleMedium,
-            color = if (school.isBlank()) {
-                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-            } else {
-                MaterialTheme.colorScheme.onBackground
-            },
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    schoolDraft = school
-                    editingSchool = true
-                }
-                .padding(vertical = 8.dp),
-        )
-
         if (editingSchool) {
             AlertDialog(
                 onDismissRequest = { editingSchool = false },
@@ -869,7 +878,6 @@ private fun SubjectsPage(
             )
         }
 
-        DpeLogo(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
     }
 }
 
