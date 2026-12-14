@@ -16,15 +16,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 
-// Barra de abajo: calendario a la izquierda, libros (inicio) en medio y lápiz (apuntes) a la derecha.
+// Barra de abajo: lápiz (apuntes) a la izquierda, libros (inicio) en medio y calendario a la derecha.
 // page: 0 = apuntes, 1 = asignaturas (inicio), 2 = calendario.
 @Composable
 fun AppBottomBar(selectedPage: Int, onSelect: (Int) -> Unit) {
     NavigationBar {
         NavigationBarItem(
-            selected = selectedPage == 2,
-            onClick = { onSelect(2) },
-            icon = { CalendarIcon() },
+            selected = selectedPage == 0,
+            onClick = { onSelect(0) },
+            icon = { PencilIcon() },
         )
         NavigationBarItem(
             selected = selectedPage == 1,
@@ -32,9 +32,9 @@ fun AppBottomBar(selectedPage: Int, onSelect: (Int) -> Unit) {
             icon = { BooksIcon() },
         )
         NavigationBarItem(
-            selected = selectedPage == 0,
-            onClick = { onSelect(0) },
-            icon = { PencilIcon() },
+            selected = selectedPage == 2,
+            onClick = { onSelect(2) },
+            icon = { CalendarIcon() },
         )
     }
 }

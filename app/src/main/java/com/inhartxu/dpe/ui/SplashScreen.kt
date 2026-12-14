@@ -103,7 +103,7 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
             when (style) {
                 SPLASH_POR_DEFECTO -> drawSpinningSeal(phase, measurer)
-                else -> drawPendulumBall(phase, progress.value, measurer)
+                else -> drawPendulumBall(progress.value, measurer)
             }
         }
 
@@ -136,13 +136,12 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
 
 // Navidad: la bola roja con nuestro logo cuelga de un hilo y se balancea como un péndulo.
 // El balanceo se apaga hasta quedarse quieta cuando termina la carga.
-private fun DrawScope.drawPendulumBall(phase: Float, progress: Float, measurer: TextMeasurer) {
+private fun DrawScope.drawPendulumBall(progress: Float, measurer: TextMeasurer) {
     val r = minOf(size.width, size.height) * 0.15f
     val len = size.height * 0.42f
     val pivot = Offset(size.width / 2f, 0f)
     // Ángulo: empieza con 24 grados y se va apagando hasta casi cero al final.
-    val amp = Math.toRadians(24.0 * (1.0 - progress * 0.95)).toFloat()
-    val theta = amp * sin(phase * 2.0 * PI).toFloat()
+    val theta = Math.toRadians(swingDegrees(progress).toDouble()).toFloat()
     val cx = pivot.x + len * sin(theta)
     val cy = pivot.y + len * cos(theta)
     // El hilo va desde arriba hasta el lazo de la bola.
@@ -159,6 +158,31 @@ private fun DrawScope.drawPendulumBall(phase: Float, progress: Float, measurer: 
 }
 
 // Por defecto: nuestro logo girando en el centro de la pantalla.
+// Un solo balanceo: sale rápido a la derecha, va a la izquierda, vuelve a la derecha un poco
+// y se para en el centro. Entre cada punto se usa una curva suave (sin brusquedades).
+private val swingKeys = listOf(
+    0.00f to 0f,     // reposo en el centro
+    0.18f to 32f,    // derecha, fuerte y rápido
+    0.46f to -26f,   // izquierda, fuerte
+    0.70f to 9f,     // derecha, más corto
+    0.88f to -3f,    // izquierda, casi parado
+    1.00f to 0f,     // parado en el centro
+)
+
+private fun swingDegrees(p: Float): Float {
+    val t = p.coerceIn(0f, 1f)
+    for (i in 0 until swingKeys.size - 1) {
+        val (t0, a0) = swingKeys[i]
+        val (t1, a1) = swingKeys[i + 1]
+        if (t <= t1) {
+            val f = (t - t0) / (t1 - t0)
+            val ease = (1f - cos(PI.toFloat() * f)) / 2f
+            return a0 + (a1 - a0) * ease
+        }
+    }
+    return 0f
+}
+
 private fun DrawScope.drawSpinningSeal(phase: Float, measurer: TextMeasurer) {
     val cx = size.width / 2f
     val cy = size.height * 0.42f
