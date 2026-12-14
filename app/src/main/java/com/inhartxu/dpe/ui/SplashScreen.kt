@@ -1,11 +1,10 @@
 package com.inhartxu.dpe.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -45,12 +44,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.inhartxu.dpe.BuildConfig
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
-// Cuánto dura la pantalla de carga antes de entrar en la app (incluye el acercamiento final).
+// Cuánto dura la pantalla de carga antes de entrar en la app.
 const val SPLASH_DURATION_MS = 5000
-// Último tramo: la bola se acerca a la pantalla y se desvanece para entrar en la app.
-private const val SPLASH_ZOOM_MS = 900
+// Último tramo: la pantalla se desvanece despacio para entrar en la app.
+private const val SPLASH_FADE_MS = 500
+
+// Animaciones de la pantalla de carga, elegibles en Ajustes.
+const val SPLASH_NAVIDAD = 0      // bola de Navidad con nuestro logo, balanceándose
+const val SPLASH_POR_DEFECTO = 1  // nuestro logo girando
+const val SPLASH_DOOM = 2         // cara de Doom en el centro y asteriscos girando alrededor
+
+private val INK = Color(0xFF111111) // negro
 
 // Una coma de nuestro logo: cabeza redonda con su cola, y la letra que va dentro.
 // Las coordenadas están en el mismo sistema que el icono (108 unidades).
@@ -72,46 +79,33 @@ private val commas = listOf(
     Comma(38.41, 63.0, 27.41, 43.95, 35.33, 71.46, 47.27, 64.56, "E"),
 )
 
-// Pantalla de inicio: una bola de Navidad con nuestro logo dentro se mueve de un lado a otro
-// sobre el fondo elegido. Al final, la bola se acerca a la pantalla y se desvanece para entrar en la app.
+// Pantalla de carga: la animación elegida, la barra de carga y, al final, un desvanecimiento hasta entrar en la app.
 @Composable
-fun SplashScreen(onFinished: () -> Unit) {
-    val ink = Color(0xFF111111) // negro
-
-    // Recorrido de la bola: de izquierda a derecha y vuelta, despacio.
-    val swing by rememberInfiniteTransition(label = "swing").animateFloat(
+fun SplashScreen(style: Int, onFinished: () -> Unit) {
+    // Fase de la animación: una vuelta (o una oscilación) completa cada 2,4 segundos.
+    val phase by rememberInfiniteTransition(label = "phase").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "swing",
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+        label = "phase",
     )
 
-    // Barra de carga: se llena durante la carga. Después, la bola se acerca y se desvanece.
+    // Barra de carga: se llena durante la carga; después la pantalla se desvanece.
     val progress = remember { Animatable(0f) }
-    val zoom = remember { Animatable(0f) }
+    val fade = remember { Animatable(1f) }
     val measurer = rememberTextMeasurer()
     LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(SPLASH_DURATION_MS - SPLASH_ZOOM_MS, easing = LinearOutSlowInEasing))
-        zoom.animateTo(1f, tween(SPLASH_ZOOM_MS, easing = FastOutLinearInEasing))
+        progress.animateTo(1f, tween(SPLASH_DURATION_MS - SPLASH_FADE_MS, easing = LinearOutSlowInEasing))
+        fade.animateTo(0f, tween(SPLASH_FADE_MS, easing = LinearEasing))
         onFinished()
     }
 
     Box(Modifier.fillMaxSize()) {
-        Canvas(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val s = 1f + zoom.value * 6f
-                    scaleX = s
-                    scaleY = s
-                    alpha = 1f - zoom.value
-                },
-        ) {
-            val r = minOf(size.width, size.height) * 0.11f
-            val cx = r * 1.4f + (size.width - r * 2.8f) * swing
-            val cy = size.height * 0.42f - r * 0.5f * sin(swing * PI).toFloat()
-            rotate(degrees = (swing * 2f - 1f) * 12f, pivot = Offset(cx, cy)) {
-                drawChristmasBall(cx, cy, r, measurer)
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
+            when (style) {
+                SPLASH_POR_DEFECTO -> drawSpinningSeal(phase, measurer)
+                SPLASH_DOOM -> drawDoomSpin(phase, measurer)
+                else -> drawPendulumBall(phase, progress.value, measurer)
             }
         }
 
@@ -120,26 +114,102 @@ fun SplashScreen(onFinished: () -> Unit) {
             Modifier
                 .statusBarsPadding()
                 .fillMaxWidth()
-                .graphicsLayer { alpha = 1f - zoom.value }
+                .graphicsLayer { alpha = fade.value }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("inhartxu", style = MaterialTheme.typography.titleSmall, color = ink)
+            Text("inhartxu", style = MaterialTheme.typography.titleSmall, color = INK)
             Spacer(Modifier.weight(1f))
-            Text("v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall, color = ink)
+            Text("v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall, color = INK)
         }
 
         // Barra de carga abajo del todo.
         LinearProgressIndicator(
             progress = { progress.value },
-            color = ink,
+            color = INK,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(0.6f)
-                .graphicsLayer { alpha = 1f - zoom.value }
+                .graphicsLayer { alpha = fade.value }
                 .padding(bottom = 48.dp),
         )
     }
+}
+
+// Navidad: la bola roja con nuestro logo cuelga de un hilo y se balancea como un péndulo.
+// El balanceo se apaga hasta quedarse quieta cuando termina la carga.
+private fun DrawScope.drawPendulumBall(phase: Float, progress: Float, measurer: TextMeasurer) {
+    val r = minOf(size.width, size.height) * 0.15f
+    val len = size.height * 0.42f
+    val pivot = Offset(size.width / 2f, 0f)
+    // Ángulo: empieza con 18 grados y se va apagando hasta casi cero al final.
+    val amp = Math.toRadians(18.0 * (1.0 - progress * 0.95)).toFloat()
+    val theta = amp * sin(phase * 2.0 * PI).toFloat()
+    val cx = pivot.x + len * sin(theta)
+    val cy = pivot.y + len * cos(theta)
+    // El hilo va desde arriba hasta el lazo de la bola.
+    drawLine(
+        color = Color(0xFF9E9E9E),
+        start = pivot,
+        end = Offset(cx - sin(theta) * 1.22f * r, cy - cos(theta) * 1.22f * r),
+        strokeWidth = 3f,
+    )
+    // La bola gira con el péndulo, para que el lazo siga apuntando al hilo.
+    rotate(degrees = -Math.toDegrees(theta.toDouble()).toFloat(), pivot = Offset(cx, cy)) {
+        drawChristmasBall(cx, cy, r, measurer)
+    }
+}
+
+// Por defecto: nuestro logo girando en el centro de la pantalla.
+private fun DrawScope.drawSpinningSeal(phase: Float, measurer: TextMeasurer) {
+    val cx = size.width / 2f
+    val cy = size.height * 0.42f
+    val u = minOf(size.width, size.height) * 0.5f / 108f
+    rotate(degrees = phase * 360f, pivot = Offset(cx, cy)) {
+        commas.forEach { c -> drawComma(c, cx, cy, u, INK) }
+        commas.forEach { c -> drawCommaLetter(c, cx, cy, u, measurer, Color.White) }
+    }
+}
+
+// Doom: la cara en el centro y tres asteriscos (comas) girando alrededor.
+private fun DrawScope.drawDoomSpin(phase: Float, measurer: TextMeasurer) {
+    val cx = size.width / 2f
+    val cy = size.height * 0.42f
+    val r = minOf(size.width, size.height) * 0.14f
+    drawDoomFace(cx, cy, r)
+
+    val u = r * 0.28f / 9f
+    val ringR = r * 1.9f
+    for (i in 0 until 3) {
+        val c = commas[i]
+        val a = Math.toRadians((phase * 360f + i * 120f).toDouble())
+        val px = cx + ringR * sin(a).toFloat()
+        val py = cy - ringR * cos(a).toFloat()
+        // Cada asterisco se dibuja de forma que su cabeza quede en el punto del anillo.
+        val hx = ((c.headX - 54.0) * u).toFloat()
+        val hy = ((c.headY - 54.0) * u).toFloat()
+        drawComma(c, px - hx, py - hy, u, INK)
+    }
+}
+
+// Cara sencilla de Doom: casco marrón, visera oscura con ojos verdes y boca.
+private fun DrawScope.drawDoomFace(cx: Float, cy: Float, r: Float) {
+    drawCircle(Color(0xFF6D4C41), radius = r, center = Offset(cx, cy))
+    drawCircle(Color(0xFFE0A87A), radius = r * 0.72f, center = Offset(cx, cy + r * 0.12f))
+    drawRoundRect(
+        color = Color(0xFF263238),
+        topLeft = Offset(cx - r * 0.55f, cy - r * 0.12f),
+        size = Size(r * 1.1f, r * 0.34f),
+        cornerRadius = CornerRadius(r * 0.12f),
+    )
+    drawCircle(Color(0xFF7CFC00), radius = r * 0.09f, center = Offset(cx - r * 0.22f, cy + r * 0.05f))
+    drawCircle(Color(0xFF7CFC00), radius = r * 0.09f, center = Offset(cx + r * 0.22f, cy + r * 0.05f))
+    drawLine(
+        color = Color(0xFF3E2723),
+        start = Offset(cx - r * 0.25f, cy + r * 0.45f),
+        end = Offset(cx + r * 0.25f, cy + r * 0.45f),
+        strokeWidth = r * 0.07f,
+    )
 }
 
 // Bola de Navidad roja y brillante, con tapa dorada y lazo, y nuestro logo en blanco dentro.
@@ -177,19 +247,30 @@ private fun DrawScope.drawChristmasBall(cx: Float, cy: Float, r: Float, measurer
     // Nuestro logo dentro de la bola: las tres comas en blanco, con las letras en rojo.
     val u = r / 51f
     commas.forEach { c -> drawComma(c, cx, cy, u, Color.White) }
-    commas.forEach { c ->
-        val style = TextStyle(
-            color = red,
-            fontWeight = FontWeight.Bold,
-            fontSize = (9f * u * 1.3f / density).sp,
-        )
-        val layout = measurer.measure(c.letter, style)
-        val head = Offset(cx + ((c.headX - 54.0) * u).toFloat(), cy + ((c.headY - 54.0) * u).toFloat())
-        drawText(
-            layout,
-            topLeft = Offset(head.x - layout.size.width / 2f, head.y - layout.size.height / 2f),
-        )
-    }
+    commas.forEach { c -> drawCommaLetter(c, cx, cy, u, measurer, red) }
+}
+
+// Letra de una coma, centrada en su cabeza.
+private fun DrawScope.drawCommaLetter(
+    c: Comma,
+    cx: Float,
+    cy: Float,
+    u: Float,
+    measurer: TextMeasurer,
+    color: Color,
+) {
+    val style = TextStyle(
+        color = color,
+        fontWeight = FontWeight.Bold,
+        fontSize = (9f * u * 1.3f / density).sp,
+    )
+    val layout = measurer.measure(c.letter, style)
+    val headX = cx + ((c.headX - 54.0) * u).toFloat()
+    val headY = cy + ((c.headY - 54.0) * u).toFloat()
+    drawText(
+        layout,
+        topLeft = Offset(headX - layout.size.width / 2f, headY - layout.size.height / 2f),
+    )
 }
 
 // Una coma del logo: cabeza redonda y cola que se curva un poco y acaba redondeada.

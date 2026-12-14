@@ -29,6 +29,7 @@ import com.inhartxu.dpe.log.AppLog
 import com.inhartxu.dpe.data.StudyDao
 import com.inhartxu.dpe.settings.ApiKeyStore
 import com.inhartxu.dpe.settings.PATTERN_GALLERY
+import com.inhartxu.dpe.settings.SplashPrefs
 import com.inhartxu.dpe.ui.AboutScreen
 import com.inhartxu.dpe.ui.ChessBackground
 import com.inhartxu.dpe.ui.ChristmasBackground
@@ -123,7 +124,7 @@ fun DpeApp(dao: StudyDao, keys: ApiKeyStore) {
             ) {
                 val screens: @Composable () -> Unit = {
                     if (showSplash) {
-                        SplashScreen(onFinished = { showSplash = false })
+                        SplashScreen(style = SplashPrefs.load(context), onFinished = { showSplash = false })
                     } else {
                         AppScreens(
                             dao = dao,

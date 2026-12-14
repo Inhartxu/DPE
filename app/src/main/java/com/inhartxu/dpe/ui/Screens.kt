@@ -71,6 +71,7 @@ import com.inhartxu.dpe.settings.CalendarPrefs
 import com.inhartxu.dpe.settings.CoursePrefs
 import com.inhartxu.dpe.settings.HomeTitlePrefs
 import com.inhartxu.dpe.settings.PATTERN_GALLERY
+import com.inhartxu.dpe.settings.SplashPrefs
 import com.inhartxu.dpe.settings.SchoolPrefs
 import com.inhartxu.dpe.settings.ThemeSettings
 import kotlinx.coroutines.delay
@@ -657,7 +658,7 @@ private fun SubjectsPage(
                 Box(contentAlignment = Alignment.TopCenter) {
                     Surface(
                         modifier = Modifier
-                            .padding(top = 40.dp)
+                            .padding(top = 50.dp)
                             .tapOrHold(
                                 onTap = {
                                     if (selectionMode) toggle(subject.id) else onOpenSubject(subject.id)
@@ -682,7 +683,7 @@ private fun SubjectsPage(
                     Image(
                         painter = painterResource(R.drawable.gorro_navidad),
                         contentDescription = null,
-                        modifier = Modifier.size(width = 60.dp, height = 50.dp),
+                        modifier = Modifier.size(width = 34.dp, height = 60.dp),
                     )
                 }
             }
@@ -1537,6 +1538,26 @@ fun SettingsScreen(
             onClick = { onThemeChange(theme.copy(sharpBackground = !theme.sharpBackground)) },
             modifier = Modifier.padding(top = 8.dp),
         ) { Text(if (theme.sharpBackground) "Nitidez del fondo ✓" else "Nitidez del fondo") }
+        // Animación de la pantalla de carga.
+        var splashStyle by remember { mutableStateOf(SplashPrefs.load(context)) }
+        Text(
+            "Animación de la pantalla de carga",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        listOf(
+            "Navidad" to SPLASH_NAVIDAD,
+            "Por defecto" to SPLASH_POR_DEFECTO,
+            "Doom" to SPLASH_DOOM,
+        ).forEach { (label, value) ->
+            Button(
+                onClick = {
+                    splashStyle = value
+                    SplashPrefs.save(context, value)
+                },
+                modifier = Modifier.padding(top = 6.dp),
+            ) { Text(if (splashStyle == value) "$label ✓" else label) }
+        }
         message?.let { Text(it, Modifier.padding(top = 8.dp)) }
 
         ThemeSection(
