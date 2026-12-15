@@ -39,8 +39,12 @@ object GeminiClient {
     suspend fun summarize(apiKey: String, notes: String): String =
         generate(
             apiKey,
-            "Resume en español, de forma clara y para estudiar, los siguientes apuntes. " +
-                "Usa puntos clave y destaca lo importante.$TONO\n\n$notes",
+            "Explica en español, de forma sencilla, cómo se hace lo que tratan los siguientes apuntes. " +
+                "Responde con estos cuatro apartados, con estos títulos exactos y en este orden: " +
+                "Lo básico que necesitas (lo que hace falta saber o tener antes de empezar), " +
+                "El proceso paso a paso (cada paso explicado con una frase clara), " +
+                "Fallos comunes (los errores que suele cometer quien lo hace y cómo evitarlos) y " +
+                "Explicación sencilla (un resumen corto de todo, como se lo explicarías a un niño).$TONO\n\n$notes",
         )
 
     // Resumen pensado para preparar un examen a partir de varios temas.

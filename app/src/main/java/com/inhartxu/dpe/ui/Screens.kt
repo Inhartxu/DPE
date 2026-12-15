@@ -1534,7 +1534,7 @@ fun TopicScreen(
                         }
                     }
                 },
-            ) { Text("Resumir") }
+            ) { Text("Resumen completo") }
         }
 
         message?.let { Text(it, Modifier.padding(top = 8.dp)) }
@@ -1564,7 +1564,7 @@ fun TopicScreen(
         }
 
         // Resumen: mientras Gemini trabaja se muestra "Pensando…"; después, el resumen en una tarjeta.
-        Text("Resumen", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+        Text("Resumen completo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
         // Resumen con cuadradito del color de los cuadritos, para que la letra se lea bien.
         Surface(
             shape = RoundedCornerShape(20.dp),
