@@ -48,7 +48,7 @@ fun ApiKeyScreen(keys: ApiKeyStore, onBack: () -> Unit) {
         )
 
         if (!editing) {
-            Button(onClick = { confirmChange = true }, modifier = Modifier.padding(top = 12.dp)) {
+            AppButton(onClick = { confirmChange = true }, modifier = Modifier.padding(top = 12.dp)) {
                 Text("Cambiar clave")
             }
         } else {
@@ -58,7 +58,7 @@ fun ApiKeyScreen(keys: ApiKeyStore, onBack: () -> Unit) {
                 label = { Text("Nueva clave") },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
-            Button(
+            AppButton(
                 enabled = draft.isNotBlank(),
                 onClick = {
                     keys.geminiKey = draft.trim()
@@ -73,7 +73,7 @@ fun ApiKeyScreen(keys: ApiKeyStore, onBack: () -> Unit) {
             TextButton(onClick = { editing = false; draft = "" }) { Text("Cancelar") }
         }
 
-        Button(
+        AppButton(
             enabled = !checking && (if (editing) draft.isNotBlank() else stored.isNotBlank()),
             onClick = {
                 val active = if (editing) draft.trim() else stored
@@ -96,7 +96,7 @@ fun ApiKeyScreen(keys: ApiKeyStore, onBack: () -> Unit) {
         ) { Text("Comprobar conexión") }
 
         if (stored.isNotBlank() && !editing) {
-            Button(onClick = { confirmDelete = true }, modifier = Modifier.padding(top = 8.dp)) {
+            AppButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(top = 8.dp)) {
                 Text("Borrar clave")
             }
         }
@@ -110,7 +110,7 @@ fun ApiKeyScreen(keys: ApiKeyStore, onBack: () -> Unit) {
             title = { Text("¿Cambiar la clave?") },
             text = { Text("Solo cambia la clave si sabes que la anterior ya no sirve.") },
             confirmButton = {
-                Button(onClick = {
+                AppButton(onClick = {
                     confirmChange = false
                     editing = true
                 }) { Text("Sí, cambiar") }
@@ -127,7 +127,7 @@ fun ApiKeyScreen(keys: ApiKeyStore, onBack: () -> Unit) {
             title = { Text("¿Borrar la clave?") },
             text = { Text("La IA dejará de funcionar hasta que añadas otra clave.") },
             confirmButton = {
-                Button(onClick = {
+                AppButton(onClick = {
                     confirmDelete = false
                     keys.geminiKey = null
                     stored = ""

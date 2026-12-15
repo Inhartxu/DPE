@@ -58,7 +58,7 @@ fun CameraScreen(onPhotoTaken: (File) -> Unit, onCancel: () -> Unit) {
     if (!hasPermission) {
         Column(Modifier.padding(16.dp)) {
             Text("Necesito permiso de cámara para escanear tus apuntes.")
-            Button(onClick = onCancel) { Text("Volver") }
+            AppButton(onClick = onCancel) { Text("Volver") }
         }
         return
     }
@@ -86,7 +86,7 @@ fun CameraScreen(onPhotoTaken: (File) -> Unit, onCancel: () -> Unit) {
             },
         )
 
-        Button(
+        AppButton(
             onClick = {
                 val photo = File(context.cacheDir, "scan_${System.currentTimeMillis()}.jpg")
                 imageCapture.takePicture(

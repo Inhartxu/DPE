@@ -196,7 +196,7 @@ fun ThemeSection(
         Text("Dibujo de fondo", Modifier.padding(top = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             patternPresets.forEach { (name, value) ->
-                Button(
+                AppButton(
                     onClick = { onChange(theme.copy(pattern = value)) },
                     modifier = Modifier.padding(end = 4.dp),
                 ) { Text(if (theme.pattern == value) "$name ✓" else name) }
@@ -214,7 +214,7 @@ fun ThemeSection(
 
         ColorRow(label = "Color de letra", color = theme.text, onOpen = { pickingText = true })
         ColorRow(label = "Color de los cuadritos", color = theme.buttonColor, onOpen = { pickingButton = true })
-        Button(
+        AppButton(
             onClick = { onChange(theme.copy(boxedButtons = !theme.boxedButtons)) },
             modifier = Modifier.padding(top = 8.dp),
         ) {
@@ -224,14 +224,14 @@ fun ThemeSection(
         Text("Tamaño de letra", Modifier.padding(top = 12.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             fontPresets.forEach { (name, scale) ->
-                Button(
+                AppButton(
                     onClick = { onChange(theme.copy(fontScale = scale)) },
                     modifier = Modifier.padding(end = 4.dp),
                 ) { Text(name) }
             }
         }
 
-        Button(onClick = onReset, modifier = Modifier.padding(top = 16.dp)) {
+        AppButton(onClick = onReset, modifier = Modifier.padding(top = 16.dp)) {
             Text("Restablecer colores y letra")
         }
     }

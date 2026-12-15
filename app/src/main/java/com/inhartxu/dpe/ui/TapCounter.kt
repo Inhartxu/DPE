@@ -35,9 +35,9 @@ fun TapCounter(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val btn = LocalButtonColor.current
-            val onBtn = contrastOn(btn)
-            Button(
+            val btn = boxColor()
+            val onBtn = boxContentColor()
+            AppButton(
                 onClick = { count += 1 },
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = btn, contentColor = onBtn),

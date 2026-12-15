@@ -1,5 +1,6 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.graphics.Brush
@@ -325,7 +326,7 @@ private fun CalendarPage(onBack: () -> Unit) {
                 )
             },
             confirmButton = {
-                Button(
+                AppButton(
                     enabled = draft.isNotBlank(),
                     onClick = {
                         labels = labels + (chosen.toString() to draft.trim())
@@ -404,8 +405,8 @@ private fun CalendarPage(onBack: () -> Unit) {
                 // Cuadradito con el color de los cuadritos detrás de los días y de la hora.
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = LocalButtonColor.current,
-                    contentColor = contrastOn(LocalButtonColor.current),
+                    color = boxColor(),
+                    contentColor = boxContentColor(),
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 ) {
                 Column(Modifier.padding(8.dp)) {
@@ -542,7 +543,7 @@ private fun CalendarPage(onBack: () -> Unit) {
                         Text("📅 " + eventDate.format(DateTimeFormatter.ofPattern("d 'de' MMMM yyyy", locale)))
                     }
                     Spacer(Modifier.weight(1f))
-                    Button(
+                    AppButton(
                         enabled = eventText.isNotBlank(),
                         onClick = {
                             events = events + CalendarEvent(
@@ -596,7 +597,7 @@ private fun CalendarPage(onBack: () -> Unit) {
                     Modifier.padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Button(onClick = {
+                    AppButton(onClick = {
                         draft = label ?: ""
                         editing = true
                     }) { Text(if (label == null) "Poner nombre" else "Cambiar nombre") }
@@ -665,7 +666,7 @@ private fun SubjectsPage(
             title = { Text("¿Eliminar ${chosen.size} asignatura(s)?") },
             text = { Text("Se borrarán también sus temas. No se puede deshacer.") },
             confirmButton = {
-                Button(onClick = {
+                AppButton(onClick = {
                     val toDelete = chosen
                     scope.launch { toDelete.forEach { dao.deleteSubject(it) } }
                     selected = emptySet()
@@ -694,7 +695,7 @@ private fun SubjectsPage(
                 )
             },
             confirmButton = {
-                Button(
+                AppButton(
                     enabled = newName.isNotBlank(),
                     onClick = {
                         val name = newName.trim()
@@ -723,7 +724,7 @@ private fun SubjectsPage(
             Surface(
                 onClick = onSettings,
                 shape = RoundedCornerShape(12.dp),
-                color = LocalButtonColor.current,
+                color = boxColor(),
             ) {
                 Text(
                     "⚙",
@@ -755,7 +756,7 @@ private fun SubjectsPage(
 
         DpeLogo(
             Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp),
-            tile = LocalButtonColor.current,
+            tile = boxColor(),
         )
 
         if (selectionMode) {
@@ -801,8 +802,8 @@ private fun SubjectsPage(
                 Surface(
                     onClick = { showCreate = true },
                     shape = RoundedCornerShape(20.dp),
-                    color = LocalButtonColor.current,
-                    contentColor = contrastOn(LocalButtonColor.current),
+                    color = boxColor(),
+                    contentColor = boxContentColor(),
                     tonalElevation = 2.dp,
                 ) {
                     Text(
@@ -821,49 +822,39 @@ private fun SubjectsPage(
         StudyTimer(Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.weight(1f))
 
-        // Fila justo encima de la barra de abajo: "Aprender", el curso y el botón 📅.
+        // Fila de arriba de la barra de abajo: la asignatura y el curso, que se elige pulsando el curso.
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp),
+                .padding(bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Pulsando el texto se puede cambiar por otro.
             Text(
                 homeTitle,
                 style = MaterialTheme.typography.titleLarge,
                 color = highlightTextColor(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
+                    .weight(1f, fill = false)
                     .clickable {
                         titleDraft = homeTitle
                         editingTitle = true
                     }
                     .highlightBox(),
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (course.isNotBlank()) {
-                    Text(
-                        course,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = highlightTextColor(),
-                        modifier = Modifier.highlightBox().padding(end = 8.dp),
-                    )
-                }
-                // Al pulsar el icono se elige el curso.
-                Surface(
-                    onClick = { pickingCourse = true },
-                    shape = RoundedCornerShape(20.dp),
-                    color = LocalButtonColor.current,
-                    tonalElevation = 2.dp,
-                ) {
-                    Text(
-                        "📅",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                }
-            }
+            // Pulsando el curso se abre la lista para cambiarlo.
+            Text(
+                if (course.isNotBlank()) course else "Elige curso",
+                style = MaterialTheme.typography.titleMedium,
+                color = highlightTextColor(),
+                maxLines = 1,
+                modifier = Modifier
+                    .clickable { pickingCourse = true }
+                    .highlightBox(),
+            )
         }
 
         // Lista de cursos: de 1º de primaria a 4º de la ESO.
@@ -914,7 +905,7 @@ private fun SubjectsPage(
                     )
                 },
                 confirmButton = {
-                    Button(
+                    AppButton(
                         enabled = titleDraft.isNotBlank(),
                         onClick = {
                             homeTitle = titleDraft.trim()
@@ -942,7 +933,7 @@ private fun SubjectsPage(
                     )
                 },
                 confirmButton = {
-                    Button(
+                    AppButton(
                         enabled = schoolDraft.isNotBlank(),
                         onClick = {
                             school = schoolDraft.trim()
@@ -1062,7 +1053,7 @@ fun SubjectScreen(
             title = { Text("¿Eliminar ${chosen.size} tema(s)?") },
             text = { Text("No se puede deshacer.") },
             confirmButton = {
-                Button(onClick = {
+                AppButton(onClick = {
                     val toDelete = chosen
                     scope.launch { toDelete.forEach { dao.deleteTopic(it) } }
                     selected = emptySet()
@@ -1092,7 +1083,7 @@ fun SubjectScreen(
                 )
             },
             confirmButton = {
-                Button(
+                AppButton(
                     enabled = newTitle.isNotBlank(),
                     onClick = {
                         val title = newTitle.trim()
@@ -1128,7 +1119,7 @@ fun SubjectScreen(
             title = { Text("¿Vaciar el chat de ${chosen.size} tema(s)?") },
             text = { Text("Se borrarán las preguntas y respuestas. Los temas se conservan.") },
             confirmButton = {
-                Button(onClick = {
+                AppButton(onClick = {
                     val toClear = chosen
                     scope.launch { toClear.forEach { dao.clearChat(it.id) } }
                     selected = emptySet()
@@ -1228,7 +1219,7 @@ fun SubjectScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (pending == null) {
-                    Button(
+                    AppButton(
                         enabled = !busy && selected.isNotEmpty(),
                         onClick = {
                             val key = keys.geminiKey
@@ -1240,7 +1231,7 @@ fun SubjectScreen(
                         },
                     ) { Text("Resumir para el examen") }
                 } else {
-                    Button(
+                    AppButton(
                         enabled = when (pending) {
                             TopicAction.Rename -> selected.size == 1
                             else -> selected.isNotEmpty()
@@ -1261,7 +1252,7 @@ fun SubjectScreen(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Button(
+            AppButton(
                 enabled = !busy && !selecting && topics.isNotEmpty(),
                 onClick = {
                     val key = keys.geminiKey
@@ -1399,7 +1390,7 @@ fun TopicScreen(
             title = { Text("¿Eliminar \"${topic.title}\"?") },
             text = { Text("Se borrarán el tema, su texto y su resumen. No se puede deshacer.") },
             confirmButton = {
-                Button(onClick = {
+                AppButton(onClick = {
                     // Se borra y luego se vuelve atrás, dentro de la misma corrutina.
                     scope.launch {
                         dao.deleteTopic(topic)
@@ -1536,8 +1527,8 @@ fun TopicScreen(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            Button(onClick = { scanning = true }) { Text("Escanear") }
-            Button(
+            AppButton(onClick = { scanning = true }) { Text("Escanear") }
+            AppButton(
                 enabled = !busy && topic.scannedText.isNotBlank(),
                 onClick = {
                     val key = keys.geminiKey
@@ -1647,7 +1638,7 @@ fun TopicScreen(
             ),
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
-        Button(
+        AppButton(
             enabled = !busy && question.isNotBlank(),
             onClick = {
                 val key = keys.geminiKey
@@ -1692,8 +1683,8 @@ fun SettingsScreen(
         Text("Ajustes", style = MaterialTheme.typography.headlineMedium)
 
         // Logs arriba para que siempre se vea, sin tener que hacer scroll.
-        Button(onClick = onLogs, modifier = Modifier.padding(top = 12.dp)) { Text("Logs") }
-        Button(onClick = onApiKey, modifier = Modifier.padding(top = 8.dp)) { Text("Clave de API de Gemini") }
+        AppButton(onClick = onLogs, modifier = Modifier.padding(top = 12.dp)) { Text("Logs") }
+        AppButton(onClick = onApiKey, modifier = Modifier.padding(top = 8.dp)) { Text("Clave de API de Gemini") }
 
         // Foto de la galería como fondo de toda la app. No pide permisos: el selector del sistema solo da la foto elegida.
         val context = LocalContext.current
@@ -1708,7 +1699,7 @@ fun SettingsScreen(
                 }
             }
         }
-        Button(
+        AppButton(
             onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             modifier = Modifier.padding(top = 8.dp),
         ) { Text("Elegir fondo de mi galería") }
@@ -1722,11 +1713,11 @@ fun SettingsScreen(
             }) { Text("Quitar foto de la galería") }
         }
         // Nitidez de fondo: quita la capa de color para que la foto se vea con sus colores reales.
-        Button(
+        AppButton(
             onClick = { onThemeChange(theme.copy(sharpBackground = !theme.sharpBackground)) },
             modifier = Modifier.padding(top = 8.dp),
         ) { Text(if (theme.sharpBackground) "Nitidez del fondo ✓" else "Nitidez del fondo") }
-        Button(
+        AppButton(
             onClick = { onThemeChange(theme.copy(snowflakes = !theme.snowflakes)) },
             modifier = Modifier.padding(top = 8.dp),
         ) { Text(if (theme.snowflakes) "Copos de nieve ✓" else "Copos de nieve") }
@@ -1741,7 +1732,7 @@ fun SettingsScreen(
             "Navidad" to SPLASH_NAVIDAD,
             "Por defecto" to SPLASH_POR_DEFECTO,
         ).forEach { (label, value) ->
-            Button(
+            AppButton(
                 onClick = {
                     splashStyle = value
                     SplashPrefs.save(context, value)
@@ -1796,6 +1787,6 @@ fun SettingsScreen(
             onReset = { onThemeChange(ThemeSettings()) },
         )
 
-        Button(onClick = onAbout, modifier = Modifier.padding(top = 24.dp)) { Text("Acerca de") }
+        AppButton(onClick = onAbout, modifier = Modifier.padding(top = 24.dp)) { Text("Acerca de") }
     }
 }

@@ -1,5 +1,16 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ButtonElevation
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.Button
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,8 +34,55 @@ fun contrastOn(background: Color): Color = if (background.luminance() > 0.5f) Co
 @Composable
 fun Modifier.highlightBox(): Modifier =
     this
-        .background(LocalButtonColor.current, RoundedCornerShape(12.dp))
+        .background(boxColor(), RoundedCornerShape(12.dp))
         .padding(horizontal = 8.dp, vertical = 2.dp)
 
 @Composable
-fun highlightTextColor(): Color = contrastOn(LocalButtonColor.current)
+fun highlightTextColor(): Color = boxContentColor()
+
+// Fondo de los cuadritos: el color elegido; transparente si se han quitado los cuadraditos.
+@Composable
+fun boxColor(): Color = if (LocalBoxedButtons.current) LocalButtonColor.current else Color.Transparent
+
+// Letra sobre un cuadradito: legible sobre el color elegido, o el color de la letra si no hay cuadradito.
+@Composable
+fun boxContentColor(): Color =
+    if (LocalBoxedButtons.current) contrastOn(LocalButtonColor.current) else MaterialTheme.colorScheme.primary
+
+// Botón con su cuadradito de color; sin cuadraditos sale transparente, con la letra del tema.
+@Composable
+fun AppButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = ButtonDefaults.shape,
+    colors: ButtonColors? = null,
+    elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
+    border: BorderStroke? = null,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    content: @Composable RowScope.() -> Unit,
+) {
+    val resolved = colors ?: if (LocalBoxedButtons.current) {
+        ButtonDefaults.buttonColors()
+    } else {
+        ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.primary,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f),
+        )
+    }
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = shape,
+        colors = resolved,
+        elevation = elevation,
+        border = border,
+        contentPadding = contentPadding,
+        interactionSource = interactionSource,
+        content = content,
+    )
+}

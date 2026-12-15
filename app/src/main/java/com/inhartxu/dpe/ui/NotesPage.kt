@@ -58,9 +58,9 @@ import java.util.Locale
 fun NotesPage(onBack: () -> Unit) {
     val context = LocalContext.current
     // Color de las tarjetas (Recordatorios y Fotos), elegido en Ajustes.
-    val notesCardColor = LocalButtonColor.current
+    val notesCardColor = boxColor()
     // Texto dentro de las tarjetas: negro o blanco según el color elegido, para que se lea.
-    val notesContentColor = contrastOn(notesCardColor)
+    val notesContentColor = boxContentColor()
     var reminders by remember { mutableStateOf(NotesPrefs.load(context)) }
     var photos by remember { mutableStateOf(NotesPhotos.list(context)) }
     var showAdd by remember { mutableStateOf(false) }
@@ -109,7 +109,7 @@ fun NotesPage(onBack: () -> Unit) {
                 )
             },
             confirmButton = {
-                Button(
+                AppButton(
                     enabled = draft.isNotBlank(),
                     onClick = {
                         reminders = reminders + Reminder(System.currentTimeMillis(), draft.trim(), false)
@@ -130,7 +130,7 @@ fun NotesPage(onBack: () -> Unit) {
             onDismissRequest = { photoToDelete = null },
             title = { Text("¿Borrar esta foto?") },
             confirmButton = {
-                Button(onClick = {
+                AppButton(onClick = {
                     file.delete()
                     photos = NotesPhotos.list(context)
                     photoToDelete = null
@@ -199,7 +199,7 @@ fun NotesPage(onBack: () -> Unit) {
             ) {
                 Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState())) {
                     Text("Recordatorios", style = MaterialTheme.typography.titleMedium)
-                    Button(
+                    AppButton(
                         onClick = {
                             draft = ""
                             showAdd = true
@@ -252,7 +252,7 @@ fun NotesPage(onBack: () -> Unit) {
             ) {
                 Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState())) {
                     Text("Fotos", style = MaterialTheme.typography.titleMedium)
-                    Button(
+                    AppButton(
                         onClick = { takePhoto() },
                         modifier = Modifier.padding(top = 8.dp),
                     ) { Text("📷 Tomar foto") }
@@ -366,7 +366,7 @@ private fun NotesFullView(
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(top = 4.dp),
         )
-        Button(onClick = onAdd, modifier = Modifier.padding(top = 12.dp)) { Text("+ Añadir") }
+        AppButton(onClick = onAdd, modifier = Modifier.padding(top = 12.dp)) { Text("+ Añadir") }
 
         if (reminders.isEmpty()) {
             Text(

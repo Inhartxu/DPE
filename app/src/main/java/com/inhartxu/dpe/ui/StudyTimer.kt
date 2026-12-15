@@ -93,7 +93,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
         }
     }
 
-    val track = LocalButtonColor.current
+    val track = if (LocalBoxedButtons.current) LocalButtonColor.current else MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
     val progressColor = MaterialTheme.colorScheme.primary
     val progress = if (total > 0) remaining.toFloat() / total.toFloat() else 0f
 
@@ -152,9 +152,9 @@ fun StudyTimer(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val btn = LocalButtonColor.current
-            val onBtn = contrastOn(btn)
-            Button(
+            val btn = boxColor()
+            val onBtn = boxContentColor()
+            AppButton(
                 enabled = remaining > 0,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = btn,
@@ -213,7 +213,7 @@ fun StudyTimer(modifier: Modifier = Modifier) {
                         Modifier.padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(onClick = {
+                        AppButton(onClick = {
                             remaining = draft
                             total = draft
                             finished = false

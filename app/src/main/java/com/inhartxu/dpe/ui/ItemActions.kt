@@ -35,7 +35,7 @@ fun ItemActionsDialog(
             title = { Text(name) },
             text = { Text("¿Qué quieres hacer?") },
             confirmButton = {
-                Button(onClick = {
+                AppButton(onClick = {
                     newName = name
                     mode = ItemAction.Rename
                 }) { Text("Renombrar") }
@@ -55,7 +55,7 @@ fun ItemActionsDialog(
                 TextField(value = newName, onValueChange = { newName = it })
             },
             confirmButton = {
-                Button(
+                AppButton(
                     enabled = newName.isNotBlank(),
                     onClick = { onRename(newName.trim()) },
                 ) { Text("Guardar") }
@@ -70,7 +70,7 @@ fun ItemActionsDialog(
             title = { Text("¿Eliminar \"$name\"?") },
             text = { Text("Se borrará y no se puede deshacer.") },
             confirmButton = {
-                Button(onClick = onDelete) { Text("Sí, eliminar") }
+                AppButton(onClick = onDelete) { Text("Sí, eliminar") }
             },
             dismissButton = {
                 TextButton(onClick = onDismiss) { Text("No") }

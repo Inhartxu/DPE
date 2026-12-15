@@ -37,15 +37,15 @@ fun LogsScreen(onBack: () -> Unit) {
         Text("Logs", style = MaterialTheme.typography.headlineMedium)
 
         Row(Modifier.fillMaxWidth()) {
-            Button(onClick = { text = AppLog.read() }) { Text("Actualizar") }
-            Button(
+            AppButton(onClick = { text = AppLog.read() }) { Text("Actualizar") }
+            AppButton(
                 onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(ClipData.newPlainText("DPE logs", text))
                 },
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Copiar") }
-            Button(
+            AppButton(
                 onClick = {
                     AppLog.clear()
                     text = AppLog.read()
@@ -55,7 +55,7 @@ fun LogsScreen(onBack: () -> Unit) {
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Button(
+            AppButton(
                 onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
@@ -64,7 +64,7 @@ fun LogsScreen(onBack: () -> Unit) {
                     context.startActivity(Intent.createChooser(send, "Compartir logs"))
                 },
             ) { Text("Compartir texto") }
-            Button(
+            AppButton(
                 onClick = {
                     val dir = File(context.cacheDir, "logs").apply { mkdirs() }
                     val csv = File(dir, "dpe-logs.csv").apply { writeText(AppLog.readCsv()) }
