@@ -158,7 +158,7 @@ fun AudioPage(onBack: () -> Unit) {
             }) { Text("← Volver") }
             Spacer(Modifier.weight(1f))
             Box {
-                TextButton(onClick = { menuOpen = true }) { Text("⋮") }
+                TextButton(onClick = { menuOpen = true }) { Text("⋮", color = dotsColor()) }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text("Hacer nuevo audio", color = Color.Black) },

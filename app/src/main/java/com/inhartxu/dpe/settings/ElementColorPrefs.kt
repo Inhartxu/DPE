@@ -12,10 +12,12 @@ object ElementColors {
     const val ADD_SUBJECT = "add_subject"
     const val CALENDAR_BUTTON = "calendar_button"
     const val SUMMARY = "summary"
+    const val DOTS = "dots"
 
     // Nombre que se muestra en Ajustes para cada elemento.
     val labels = listOf(
         SUMMARY to "Letra de los resúmenes",
+        DOTS to "Color de los 3 puntitos",
     )
 
     fun load(context: Context, key: String): Long = try {

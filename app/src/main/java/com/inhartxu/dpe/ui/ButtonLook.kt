@@ -20,6 +20,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.inhartxu.dpe.settings.ElementColors
+
+// Color de los tres puntitos (⋮) elegido en Ajustes; por defecto, el del botón.
+@Composable
+fun dotsColor(): Color {
+    val context = LocalContext.current
+    return ElementColors.load(context, ElementColors.DOTS).let {
+        if (it == 0L) Color.Unspecified else Color(it)
+    }
+}
 
 // true = los botones llevan su cuadradito de color; false = sin cuadraditos.
 val LocalBoxedButtons = compositionLocalOf { true }

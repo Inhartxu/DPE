@@ -1250,7 +1250,7 @@ fun SubjectScreen(
             Spacer(Modifier.weight(1f))
             Box {
                 TextButton(onClick = { menuOpen = true }) {
-                    Text("⋮", style = MaterialTheme.typography.headlineSmall)
+                    Text("⋮", style = MaterialTheme.typography.headlineSmall, color = dotsColor())
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
@@ -1397,7 +1397,7 @@ fun TopicScreen(
             TextButton(onClick = onBack) { Text("← Temas") }
             Box {
                 TextButton(onClick = { menuOpen = true }) {
-                    Text("⋮", style = MaterialTheme.typography.headlineSmall)
+                    Text("⋮", style = MaterialTheme.typography.headlineSmall, color = dotsColor())
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
