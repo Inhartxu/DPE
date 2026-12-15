@@ -6,8 +6,8 @@ plugins {
 }
 
 // Versión de la app. Súbela en cada release (vX.Y.Z en Git).
-val appVersionCode = 43
-val appVersionName = "3.13"
+val appVersionCode = 44
+val appVersionName = "3.14"
 
 android {
     namespace = "com.inhartxu.dpe"

@@ -754,10 +754,6 @@ private fun SubjectsPage(
                 .padding(vertical = 4.dp),
         )
 
-        DpeLogo(
-            Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp),
-            tile = boxColor(),
-        )
 
         if (selectionMode) {
             SelectionBar(
@@ -831,20 +827,6 @@ private fun SubjectsPage(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Pulsando el texto se puede cambiar por otro.
-            Text(
-                homeTitle,
-                style = MaterialTheme.typography.titleLarge,
-                color = highlightTextColor(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .clickable {
-                        titleDraft = homeTitle
-                        editingTitle = true
-                    }
-                    .highlightBox(),
-            )
             // Pulsando el curso se abre la lista para cambiarlo.
             Text(
                 if (course.isNotBlank()) course else "Elige curso",
