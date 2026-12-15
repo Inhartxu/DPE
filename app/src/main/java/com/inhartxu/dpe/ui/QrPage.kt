@@ -13,8 +13,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +35,11 @@ const val INSTALL_URL = "https://github.com/Inhartxu/DPE/releases/latest"
 // Página del QR: arriba el código para instalar la app y abajo el botón "Pulsa aquí".
 @Composable
 fun QrPage() {
+    var showAudios by remember { mutableStateOf(false) }
+    if (showAudios) {
+        AudioPage(onBack = { showAudios = false })
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -63,6 +72,19 @@ fun QrPage() {
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         TapCounter(Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp))
+
+        // Barra de audios, abajo del todo: grabas aquí y tus audios se ven en otra página.
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = LocalButtonColor.current,
+            contentColor = contrastOn(LocalButtonColor.current),
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                AudioRecorderControls(onSaved = {})
+                TextButton(onClick = { showAudios = true }) { Text("Mis audios ›") }
+            }
+        }
     }
 }
 

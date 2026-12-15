@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Grabar audios desde el micrófono -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Consultar y descargar actualizaciones desde GitHub -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Instalar la actualización descargada (el usuario siempre confirma) -->

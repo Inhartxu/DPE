@@ -1541,9 +1541,11 @@ fun TopicScreen(
 
         // Resumen: mientras Gemini trabaja se muestra "Pensando…"; después, el resumen en una tarjeta.
         Text("Resumen", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+        // Resumen con cuadradito del color de los cuadritos, para que la letra se lea bien.
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = LocalButtonColor.current,
+            contentColor = contrastOn(LocalButtonColor.current),
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         ) {
             if (busy) {
