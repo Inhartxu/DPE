@@ -71,6 +71,16 @@ object GeminiClient {
                 "y los títulos. Responde solo con la traducción.$TONO\n\n$text",
         )
 
+    // Análisis del examen: qué has fallado, por qué, qué mejorar y errores comunes.
+    suspend fun analyzeExam(apiKey: String, grade: String, examText: String): String =
+        generate(
+            apiKey,
+            "Eres un profesor amable que ayuda a un alumno a mejorar. El alumno ha sacado una nota de $grade " +
+                "en este examen. Este es el texto del examen escaneado (puede tener errores de lectura):\n\n$examText\n\n" +
+                "Responde en español con estos cuatro títulos, en este orden: Qué has fallado; Por qué lo has fallado; " +
+                "Qué tienes que mejorar; Errores comunes que has cometido. Usa frases cortas y claras.$TONO",
+        )
+
     suspend fun ask(apiKey: String, notes: String, summary: String, question: String): String =
         generate(
             apiKey,

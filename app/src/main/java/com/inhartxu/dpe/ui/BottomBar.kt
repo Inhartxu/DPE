@@ -41,6 +41,11 @@ fun AppBottomBar(selectedPage: Int, onSelect: (Int) -> Unit) {
             onClick = { onSelect(3) },
             icon = { QrIcon() },
         )
+        NavigationBarItem(
+            selected = selectedPage == 4,
+            onClick = { onSelect(4) },
+            icon = { ExamIcon() },
+        )
     }
 }
 
@@ -128,5 +133,31 @@ private fun QrIcon() {
             drawRect(tint, topLeft = o, size = Size(w * 0.28f, h * 0.28f), style = Stroke(stroke))
         }
         drawRect(tint, topLeft = Offset(w * 0.66f, h * 0.66f), size = Size(w * 0.22f, h * 0.22f))
+    }
+}
+
+// Icono de examen: una hoja con líneas y una marca de acierto.
+@Composable
+private fun ExamIcon() {
+    val tint = LocalContentColor.current
+    Canvas(Modifier.size(26.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.09f
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.18f, h * 0.08f),
+            size = Size(w * 0.64f, h * 0.84f),
+            cornerRadius = CornerRadius(w * 0.1f),
+            style = Stroke(stroke),
+        )
+        drawLine(tint, Offset(w * 0.32f, h * 0.34f), Offset(w * 0.68f, h * 0.34f), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.32f, h * 0.52f), Offset(w * 0.6f, h * 0.52f), stroke, StrokeCap.Round)
+        val check = Path().apply {
+            moveTo(w * 0.34f, h * 0.7f)
+            lineTo(w * 0.44f, h * 0.8f)
+            lineTo(w * 0.66f, h * 0.6f)
+        }
+        drawPath(check, tint, style = Stroke(width = stroke, cap = StrokeCap.Round))
     }
 }

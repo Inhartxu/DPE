@@ -123,12 +123,13 @@ private fun SelectionBar(
 @Composable
 fun SubjectsScreen(
     dao: StudyDao,
+    keys: ApiKeyStore,
     onOpenSubject: (Long) -> Unit,
     onSettings: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     // Páginas: 0 = notas (a la derecha), 1 = asignaturas (inicio), 2 = calendario (a la izquierda).
-    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 4 })
+    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 5 })
 
     Column(Modifier.fillMaxSize()) {
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { page ->
@@ -141,7 +142,8 @@ fun SubjectsScreen(
                     onCalendar = { scope.launch { pagerState.animateScrollToPage(2) } },
                 )
                 2 -> CalendarPage(onBack = { scope.launch { pagerState.animateScrollToPage(1) } })
-                else -> QrPage()
+                3 -> QrPage()
+                else -> ExamPage(keys = keys)
             }
         }
         // Barra de abajo: calendario, libros (inicio) y lápiz (apuntes).
@@ -439,7 +441,7 @@ private fun CalendarPage(onBack: () -> Unit) {
                                         onClick = { selected = date },
                                         shape = CircleShape,
                                         color = when {
-                                            isToday -> MaterialTheme.colorScheme.primary
+                                            isToday -> Color(0xFF1565C0)
                                             isSelected -> MaterialTheme.colorScheme.secondaryContainer
                                             else -> Color.Transparent
                                         },
@@ -458,7 +460,7 @@ private fun CalendarPage(onBack: () -> Unit) {
                                             Text(
                                                 "$day",
                                                 color = when {
-                                                    isToday -> MaterialTheme.colorScheme.onPrimary
+                                                    isToday -> Color.White
                                                     numberColor != 0L -> Color(numberColor)
                                                     else -> MaterialTheme.colorScheme.onBackground
                                                 },
@@ -470,7 +472,7 @@ private fun CalendarPage(onBack: () -> Unit) {
                                                         .size(5.dp)
                                                         .background(
                                                             if (isToday) {
-                                                                MaterialTheme.colorScheme.onPrimary
+                                                                Color.White
                                                             } else {
                                                                 MaterialTheme.colorScheme.tertiary
                                                             },
@@ -1567,7 +1569,15 @@ fun TopicScreen(
         }
 
         Text("Texto escaneado", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-        ScanBlocksView(topic.scannedText, Modifier.padding(top = 8.dp))
+        // Los escaneos van dentro de un cuadradito del color de los cuadritos.
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = LocalButtonColor.current,
+            contentColor = contrastOn(LocalButtonColor.current),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            ScanBlocksView(topic.scannedText, Modifier.padding(16.dp))
+        }
 
         Text("Dudas", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
         // Historial del chat de dudas, guardado en el móvil.

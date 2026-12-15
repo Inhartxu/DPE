@@ -183,6 +183,7 @@ private fun AppScreens(
     when (val s = screen) {
         Screen.Subjects -> SubjectsScreen(
             dao = dao,
+            keys = keys,
             onOpenSubject = { screen = Screen.Subject(it) },
             onSettings = { screen = Screen.Settings },
         )
