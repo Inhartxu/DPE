@@ -1539,6 +1539,30 @@ fun TopicScreen(
 
         message?.let { Text(it, Modifier.padding(top = 8.dp)) }
 
+        // Fila del texto escaneado: plegada por defecto; al tocarla se despliega el texto.
+        var scanOpen by remember { mutableStateOf(false) }
+        Surface(
+            onClick = { scanOpen = !scanOpen },
+            shape = RoundedCornerShape(20.dp),
+            color = LocalButtonColor.current,
+            contentColor = contrastOn(LocalButtonColor.current),
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Texto escaneado",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(if (scanOpen) "▴" else "▾", style = MaterialTheme.typography.titleMedium)
+                }
+                if (scanOpen) {
+                    ScanBlocksView(topic.scannedText, Modifier.padding(top = 12.dp))
+                }
+            }
+        }
+
         // Resumen: mientras Gemini trabaja se muestra "Pensando…"; después, el resumen en una tarjeta.
         Text("Resumen", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
         // Resumen con cuadradito del color de los cuadritos, para que la letra se lea bien.
@@ -1568,17 +1592,6 @@ fun TopicScreen(
                     textColor = summaryColor,
                 )
             }
-        }
-
-        Text("Texto escaneado", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-        // Los escaneos van dentro de un cuadradito del color de los cuadritos.
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = LocalButtonColor.current,
-            contentColor = contrastOn(LocalButtonColor.current),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        ) {
-            ScanBlocksView(topic.scannedText, Modifier.padding(16.dp))
         }
 
         Text("Dudas", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
