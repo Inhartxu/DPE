@@ -29,8 +29,8 @@ import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 
-// Enlace para instalar la app: la última versión publicada en GitHub.
-const val INSTALL_URL = "https://github.com/Inhartxu/DPE/releases/latest"
+// Enlace directo al APK de la última versión: al abrirlo en el móvil se descarga e instala, sin pasar por GitHub.
+const val INSTALL_URL = "https://github.com/Inhartxu/DPE/releases/latest/download/DPE.apk"
 
 // Página del QR: arriba el código para instalar la app y abajo el botón "Pulsa aquí".
 @Composable

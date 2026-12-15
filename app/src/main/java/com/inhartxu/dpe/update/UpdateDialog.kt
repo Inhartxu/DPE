@@ -68,7 +68,7 @@ fun UpdateCheck() {
                             }
                         }
                     },
-                ) { Text("Actualizar") }
+                ) { Text("Instalar") }
             },
             dismissButton = {
                 TextButton(enabled = !busy, onClick = { release = null }) { Text("Más tarde") }

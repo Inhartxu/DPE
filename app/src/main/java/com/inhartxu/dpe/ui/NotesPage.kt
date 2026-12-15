@@ -359,6 +359,13 @@ private fun NotesFullView(
     onToggle: (Reminder) -> Unit,
     onDelete: (Reminder) -> Unit,
 ) {
+    // Cuadradito del color de los cuadritos detrás de la lista, para que se lea bien.
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = LocalButtonColor.current,
+        contentColor = contrastOn(LocalButtonColor.current),
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+    ) {
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         TextButton(onClick = onBack) { Text("← Volver") }
         Text(
@@ -391,6 +398,7 @@ private fun NotesFullView(
                 TextButton(onClick = { onDelete(r) }) { Text("✕") }
             }
         }
+    }
     }
 }
 
