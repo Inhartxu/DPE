@@ -1534,7 +1534,7 @@ fun TopicScreen(
                     val key = keys.geminiKey
                     if (key.isNullOrBlank()) {
                         message = "Añade tu clave de Gemini en Ajustes."
-                        return@Button
+                        return@AppButton
                     }
                     busy = true
                     scope.launch {
@@ -1644,7 +1644,7 @@ fun TopicScreen(
                 val key = keys.geminiKey
                 if (key.isNullOrBlank()) {
                     message = "Añade tu clave de Gemini en Ajustes."
-                    return@Button
+                    return@AppButton
                 }
                 val q = question
                 question = ""
