@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -119,6 +120,17 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
             Text("inhartxu", style = MaterialTheme.typography.titleSmall, color = INK)
             Spacer(Modifier.weight(1f))
             Text("v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall, color = INK)
+        }
+
+        // Botón para saltar la animación y entrar directamente en la app.
+        TextButton(
+            onClick = onFinished,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .graphicsLayer { alpha = fade.value }
+                .padding(bottom = 96.dp),
+        ) {
+            Text("Saltar animación", style = MaterialTheme.typography.titleSmall, color = INK)
         }
 
         // Barra de carga abajo del todo.
@@ -254,7 +266,7 @@ private fun DrawScope.drawCommaLetter(
     )
 }
 
-// Una coma del logo: cabeza redonda y cola que se curva un poco y acaba redondeada.
+// Una coma del logo: cabeza redonda y cola que se curva un poco y acaba en punta.
 private fun DrawScope.drawComma(c: Comma, cx: Float, cy: Float, u: Float, color: Color) {
     fun pt(x: Double, y: Double) = Offset(cx + ((x - 54.0) * u).toFloat(), cy + ((y - 54.0) * u).toFloat())
 
@@ -264,8 +276,6 @@ private fun DrawScope.drawComma(c: Comma, cx: Float, cy: Float, u: Float, color:
     val b1 = pt(c.base1X, c.base1Y)
     val b2 = pt(c.base2X, c.base2Y)
     val g = Offset((tip.x + b1.x + b2.x) / 3f, (tip.y + b1.y + b2.y) / 3f)
-    // La punta se retira un poco hacia dentro y se remata con un círculo: así queda redondeada.
-    val tipIn = Offset(tip.x + (g.x - tip.x) * 0.15f, tip.y + (g.y - tip.y) * 0.15f)
 
     // Los lados de la cola se curvan un poco hacia fuera.
     fun bow(a: Offset, b: Offset): Offset {
@@ -273,15 +283,15 @@ private fun DrawScope.drawComma(c: Comma, cx: Float, cy: Float, u: Float, color:
         val my = (a.y + b.y) / 2f
         return Offset(mx + (mx - g.x) * 0.35f, my + (my - g.y) * 0.35f)
     }
-    val c1 = bow(tipIn, b1)
-    val c2 = bow(b2, tipIn)
+    val c1 = bow(tip, b1)
+    val c2 = bow(b2, tip)
+    // La punta acaba en un vértice afilado, sin bolita.
     val tail = Path().apply {
-        moveTo(tipIn.x, tipIn.y)
+        moveTo(tip.x, tip.y)
         quadraticBezierTo(c1.x, c1.y, b1.x, b1.y)
         lineTo(b2.x, b2.y)
-        quadraticBezierTo(c2.x, c2.y, tipIn.x, tipIn.y)
+        quadraticBezierTo(c2.x, c2.y, tip.x, tip.y)
         close()
     }
     drawPath(tail, color)
-    drawCircle(color, radius = 3.2f * u, center = tipIn)
 }
