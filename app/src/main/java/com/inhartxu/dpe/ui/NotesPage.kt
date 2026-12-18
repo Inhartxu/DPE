@@ -60,7 +60,7 @@ fun NotesPage(onBack: () -> Unit) {
     // Color de las tarjetas (Recordatorios y Fotos), elegido en Ajustes.
     val notesCardColor = LocalButtonColor.current
     // Texto dentro de las tarjetas: negro o blanco según el color elegido, para que se lea.
-    val notesContentColor = contrastOn(notesCardColor)
+    val notesContentColor = MaterialTheme.colorScheme.onSurface
     var reminders by remember { mutableStateOf(NotesPrefs.load(context)) }
     var photos by remember { mutableStateOf(NotesPhotos.list(context)) }
     var showAdd by remember { mutableStateOf(false) }
@@ -363,7 +363,7 @@ private fun NotesFullView(
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = LocalButtonColor.current,
-        contentColor = contrastOn(LocalButtonColor.current),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxSize().padding(16.dp),
     ) {
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {

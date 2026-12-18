@@ -58,7 +58,7 @@ fun boxColor(): Color = if (LocalBoxedButtons.current) LocalButtonColor.current 
 // Letra sobre un cuadradito: legible sobre el color elegido, o el color de la letra si no hay cuadradito.
 @Composable
 fun boxContentColor(): Color =
-    if (LocalBoxedButtons.current) contrastOn(LocalButtonColor.current) else MaterialTheme.colorScheme.primary
+    if (LocalBoxedButtons.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
 
 // Botón con su cuadradito de color; sin cuadraditos sale transparente, con la letra del tema.
 @Composable

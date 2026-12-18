@@ -77,7 +77,7 @@ fun QrPage() {
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = LocalButtonColor.current,
-            contentColor = contrastOn(LocalButtonColor.current),
+            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
         ) {
             Column(Modifier.padding(16.dp)) {

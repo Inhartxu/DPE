@@ -10,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -123,14 +124,22 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
         }
 
         // Botón para saltar la animación y entrar directamente en la app.
-        TextButton(
+        // Con su cuadradito del color de los cuadritos, como el resto de botones.
+        Surface(
             onClick = onFinished,
+            shape = RoundedCornerShape(50),
+            color = LocalButtonColor.current,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .graphicsLayer { alpha = fade.value }
                 .padding(bottom = 96.dp),
         ) {
-            Text("Saltar animación", style = MaterialTheme.typography.titleSmall, color = INK)
+            Text(
+                "Saltar animación",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+            )
         }
 
         // Barra de carga abajo del todo.

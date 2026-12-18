@@ -186,7 +186,7 @@ fun AudioPage(onBack: () -> Unit) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = LocalButtonColor.current,
-                contentColor = contrastOn(LocalButtonColor.current),
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             ) {
                 Column(Modifier.padding(16.dp)) {
@@ -219,7 +219,7 @@ fun AudioPage(onBack: () -> Unit) {
                 },
                 shape = RoundedCornerShape(16.dp),
                 color = LocalButtonColor.current,
-                contentColor = contrastOn(LocalButtonColor.current),
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             ) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

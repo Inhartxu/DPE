@@ -1545,7 +1545,7 @@ fun TopicScreen(
             onClick = { scanOpen = !scanOpen },
             shape = RoundedCornerShape(20.dp),
             color = LocalButtonColor.current,
-            contentColor = contrastOn(LocalButtonColor.current),
+            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -1569,7 +1569,7 @@ fun TopicScreen(
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = LocalButtonColor.current,
-            contentColor = contrastOn(LocalButtonColor.current),
+            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         ) {
             if (busy) {
