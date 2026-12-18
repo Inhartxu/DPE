@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -171,6 +172,11 @@ private fun AppScreens(
     onThemeChange: (ThemeSettings) -> Unit,
 ) {
     var screen by remember { mutableStateOf<Screen>(Screen.Subjects) }
+
+    // Botón de atrás del móvil: desde cualquier pantalla (Ajustes, Temas, etc.) vuelve al inicio, sin cerrar la app.
+    BackHandler(enabled = screen != Screen.Subjects) {
+        screen = Screen.Subjects
+    }
 
     // Registra cada cambio de pantalla, para saber qué estaba haciendo el usuario al fallar algo.
     LaunchedEffect(screen) {

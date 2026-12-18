@@ -58,6 +58,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -130,6 +131,11 @@ fun SubjectsScreen(
     val scope = rememberCoroutineScope()
     // Páginas: 0 = notas (a la derecha), 1 = asignaturas (inicio), 2 = calendario (a la izquierda).
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { 5 })
+
+    // Botón de atrás del móvil: si estás en otra página deslizada, vuelve a la de asignaturas (inicio).
+    BackHandler(enabled = pagerState.currentPage != 1) {
+        scope.launch { pagerState.animateScrollToPage(1) }
+    }
 
     Column(Modifier.fillMaxSize()) {
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { page ->
