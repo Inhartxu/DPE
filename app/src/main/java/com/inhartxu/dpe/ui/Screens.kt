@@ -943,7 +943,7 @@ private fun SubjectsPage(
 
 // Logo de la app dentro de la pantalla: DPE en fichas con los colores del tema.
 @Composable
-private fun DpeLogo(modifier: Modifier = Modifier, tile: Color = Color.Unspecified) {
+internal fun DpeLogo(modifier: Modifier = Modifier, tile: Color = Color.Unspecified) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         listOf("D", "P", "E").forEach { letter ->
             Surface(

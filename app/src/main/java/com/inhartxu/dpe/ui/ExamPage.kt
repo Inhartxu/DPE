@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.inhartxu.dpe.ai.AppScope
+import com.inhartxu.dpe.album.Album
+import com.inhartxu.dpe.album.AlbumStore
 import com.inhartxu.dpe.ai.GeminiClient
 import com.inhartxu.dpe.log.AppLog
 import com.inhartxu.dpe.ocr.TextScanner
@@ -41,6 +43,8 @@ fun ExamPage(keys: ApiKeyStore) {
     var busy by remember { mutableStateOf(false) }
     var analysis by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var albums by remember { mutableStateOf(AlbumStore.list(context)) }
+    var openAlbum by remember { mutableStateOf<Album?>(null) }
 
     if (scanning) {
         CameraScreen(
@@ -61,6 +65,18 @@ fun ExamPage(keys: ApiKeyStore) {
                 }
             },
             onCancel = { scanning = false },
+        )
+        return
+    }
+
+    // Un álbum abierto ocupa toda la página, como un cuaderno.
+    openAlbum?.let { album ->
+        AlbumViewer(
+            album = album,
+            onBack = {
+                openAlbum = null
+                albums = AlbumStore.list(context)
+            },
         )
         return
     }
@@ -177,5 +193,15 @@ fun ExamPage(keys: ApiKeyStore) {
                 }
             }
         }
+
+        // Álbumes: cuadernos con anillas para guardar fotos de lo que tienes que aprender.
+        AlbumsSection(
+            albums = albums,
+            onOpen = { openAlbum = it },
+            onCreate = { name ->
+                AlbumStore.create(context, name)
+                albums = AlbumStore.list(context)
+            },
+        )
     }
 }
