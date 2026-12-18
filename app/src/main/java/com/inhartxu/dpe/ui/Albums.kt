@@ -4,7 +4,13 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.matchParentSize
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -103,38 +109,89 @@ fun AlbumsSection(albums: List<Album>, onOpen: (Album) -> Unit, onCreate: (Strin
     }
 }
 
-// Portada de un cuaderno: anillas a la izquierda, nombre, número de fotos y el logo.
+// Portada de un cuaderno con anillas: el lomo con sus anillas a la izquierda, las hojas asomando
+// por la derecha, y arriba una hoja de examen con renglones y margen. Las letras van en negro sobre el papel.
 @Composable
 private fun BinderCover(album: Album, onClick: () -> Unit) {
     val count = AlbumStore.photos(album).size
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = LocalButtonColor.current,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+    val cover = LocalButtonColor.current
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .height(190.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
     ) {
-        Row(Modifier.height(120.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Anillas del cuaderno, en el lomo.
-            Canvas(Modifier.width(28.dp).fillMaxHeight()) {
-                val gap = size.height / 5f
-                for (i in 1..4) {
-                    drawCircle(
-                        color = Color(0xFFBDBDBD),
-                        radius = 7f,
-                        center = Offset(size.width / 2f, gap * i),
-                        style = Stroke(width = 3f),
+        // Tapa, lomo y anillas.
+        Canvas(Modifier.matchParentSize()) {
+            drawRoundRect(color = cover, cornerRadius = CornerRadius(14.dp.toPx()))
+            // Hojas asomando por la derecha.
+            for (i in 1..3) {
+                drawLine(
+                    color = Color(0xFFFFFCF5),
+                    start = Offset(size.width - i * 3.dp.toPx(), 10.dp.toPx()),
+                    end = Offset(size.width - i * 3.dp.toPx(), size.height - 10.dp.toPx()),
+                    strokeWidth = 1.5.dp.toPx(),
+                )
+            }
+            // Lomo oscuro a la izquierda.
+            drawRect(color = Color(0x33000000), size = Size(34.dp.toPx(), size.height))
+            for (i in 1..4) {
+                drawCircle(
+                    color = Color(0xFFBDBDBD),
+                    radius = 8.dp.toPx(),
+                    center = Offset(17.dp.toPx(), size.height * i / 5f),
+                    style = Stroke(width = 3.dp.toPx()),
+                )
+            }
+        }
+
+        Column(Modifier.fillMaxSize().padding(start = 46.dp, end = 14.dp, top = 12.dp, bottom = 10.dp)) {
+            // Hoja de examen: renglones azules, margen rojo, nombre y número de hojas.
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFFFFFCF5))
+                    .padding(start = 34.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            ) {
+                Canvas(Modifier.matchParentSize()) {
+                    val step = 22.dp.toPx()
+                    var y = step * 2f
+                    while (y < size.height) {
+                        drawLine(
+                            color = Color(0xFF9FC5E8),
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                        y += step
+                    }
+                    drawLine(
+                        color = Color(0xFFE57373),
+                        start = Offset(24.dp.toPx(), 0f),
+                        end = Offset(24.dp.toPx(), size.height),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
+                Column {
+                    Text(
+                        "EXAMEN",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black,
+                    )
+                    Text(album.name, style = MaterialTheme.typography.titleMedium, color = Color.Black)
+                    Text(
+                        if (count == 1) "1 hoja" else "$count hojas",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.Black,
                     )
                 }
             }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(album.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (count == 1) "1 hoja" else "$count hojas",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            DpeLogo(modifier = Modifier.padding(end = 8.dp))
+            DpeLogo(Modifier.padding(top = 8.dp))
         }
     }
 }
