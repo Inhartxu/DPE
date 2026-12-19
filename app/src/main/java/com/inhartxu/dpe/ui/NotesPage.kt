@@ -1,5 +1,10 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import com.inhartxu.dpe.settings.ElementColors
 import android.graphics.BitmapFactory
@@ -250,7 +255,14 @@ fun NotesPage(onBack: () -> Unit) {
                 tonalElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
-                Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState())) {
+                // Fondo: una cámara de fotos dibujada detrás de las fotos.
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .drawBehind { drawCameraBackground() }
+                        .padding(12.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
                     Text("Fotos", style = MaterialTheme.typography.titleMedium)
                     AppButton(
                         onClick = { takePhoto() },
@@ -426,4 +438,42 @@ private fun decodeThumb(file: File): ImageBitmap? = try {
 } catch (e: Exception) {
     AppLog.e("NOTES", "No se pudo cargar una foto: ${e.message}", e)
     null
+}
+
+// Dibuja una cámara de fotos: cuerpo oscuro, visor arriba, flash, botón rojo y objetivo con sus aros.
+private fun DrawScope.drawCameraBackground() {
+    val w = size.width
+    val h = size.height
+    val body = Color(0xFF2E2E2E)
+    val trim = Color(0xFF555555)
+    // Cuerpo de la cámara.
+    drawRoundRect(
+        color = body,
+        topLeft = Offset(0f, h * 0.14f),
+        size = Size(w, h * 0.86f),
+        cornerRadius = CornerRadius(28.dp.toPx()),
+    )
+    // Joroba del visor, arriba.
+    drawRoundRect(
+        color = body,
+        topLeft = Offset(w * 0.24f, h * 0.02f),
+        size = Size(w * 0.30f, h * 0.16f),
+        cornerRadius = CornerRadius(10.dp.toPx()),
+    )
+    // Botón de disparo.
+    drawCircle(color = Color(0xFFE53935), radius = 9.dp.toPx(), center = Offset(w * 0.84f, h * 0.22f))
+    // Flash.
+    drawRoundRect(
+        color = trim,
+        topLeft = Offset(w * 0.10f, h * 0.22f),
+        size = Size(w * 0.12f, h * 0.06f),
+        cornerRadius = CornerRadius(4.dp.toPx()),
+    )
+    // Objetivo: aros concéntricos y un reflejo.
+    val lens = Offset(w * 0.5f, h * 0.66f)
+    val r = minOf(w, h) * 0.24f
+    drawCircle(color = trim, radius = r, center = lens)
+    drawCircle(color = Color(0xFF1B1B1B), radius = r * 0.78f, center = lens)
+    drawCircle(color = Color(0xFF3D5A80), radius = r * 0.5f, center = lens)
+    drawCircle(color = Color(0x66FFFFFF), radius = r * 0.14f, center = Offset(lens.x - r * 0.18f, lens.y - r * 0.18f))
 }
