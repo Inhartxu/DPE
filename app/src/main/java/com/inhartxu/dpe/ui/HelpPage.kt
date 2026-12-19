@@ -12,24 +12,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-// Versión a la que corresponden las novedades. Se cambia en cada versión nueva.
-private const val NOVEDADES_VERSION = "3.28"
-private val NOVEDADES = listOf(
-    "Pantalla de carga nueva: tres cartas que se abren en abanico y luego aparece el logo. Tarda más, y puedes saltarla.",
-    "La ventana de actualizar muestra qué cambia y una barra de progreso mientras se descarga.",
-    "Se guarda un registro en la carpeta Descargas (DPE_log.txt), que se borra cada semana.",
-    "Botón de Ayuda en Ajustes.",
-)
-
 // Explica cómo funciona la app y para qué sirve cada botón.
 @Composable
 fun HelpScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Ajustes") }
         Text("Ayuda", style = MaterialTheme.typography.headlineMedium)
-
-        Section("Novedades (versión $NOVEDADES_VERSION)")
-        NOVEDADES.forEach { Text("• $it", Modifier.padding(top = 6.dp)) }
 
         Section("Inicio")
         Text(

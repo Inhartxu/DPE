@@ -1,5 +1,9 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.geometry.Offset
@@ -263,7 +267,62 @@ fun NotesPage(onBack: () -> Unit) {
                         .padding(12.dp)
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    Text("Fotos", style = MaterialTheme.typography.titleMedium)
+                    // Cabecera de Fotos: una hoja de papel con renglones y un lápiz.
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFFFFFCF5))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Canvas(Modifier.matchParentSize()) {
+                            val step = 22.dp.toPx()
+                            var y = step
+                            while (y < size.height) {
+                                drawLine(
+                                    color = Color(0xFF9FC5E8),
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = 1.dp.toPx(),
+                                )
+                                y += step
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Fotos",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.Black,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Canvas(Modifier.size(30.dp)) {
+                                val w = size.width
+                                val h = size.height
+                                // Cuerpo del lápiz (amarillo), punta de madera y mina.
+                                drawLine(
+                                    color = Color(0xFFFFC107),
+                                    start = Offset(w * 0.22f, h * 0.78f),
+                                    end = Offset(w * 0.80f, h * 0.20f),
+                                    strokeWidth = w * 0.26f,
+                                    cap = StrokeCap.Butt,
+                                )
+                                drawLine(
+                                    color = Color(0xFFF5DEB3),
+                                    start = Offset(w * 0.22f, h * 0.78f),
+                                    end = Offset(w * 0.10f, h * 0.90f),
+                                    strokeWidth = w * 0.26f,
+                                    cap = StrokeCap.Butt,
+                                )
+                                drawLine(
+                                    color = Color(0xFF333333),
+                                    start = Offset(w * 0.10f, h * 0.90f),
+                                    end = Offset(w * 0.04f, h * 0.96f),
+                                    strokeWidth = w * 0.10f,
+                                    cap = StrokeCap.Butt,
+                                )
+                            }
+                        }
+                    }
                     AppButton(
                         onClick = { takePhoto() },
                         modifier = Modifier.padding(top = 8.dp),
