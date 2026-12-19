@@ -1,5 +1,7 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -201,12 +203,18 @@ fun NotesPage(onBack: () -> Unit) {
             Surface(
                 onClick = { openNotes = true },
                 shape = RoundedCornerShape(24.dp),
-                color = notesCardColor,
-                contentColor = notesContentColor,
-                tonalElevation = 2.dp,
+                color = Color.Transparent,
+                contentColor = Color.Black,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
-                Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState())) {
+                // Fondo: papel de cuaderno con un lápiz grande, como la cámara de Fotos.
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .drawBehind { drawPaperWithPencil() }
+                        .padding(12.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
                     Text("Recordatorios", style = MaterialTheme.typography.titleMedium)
                     AppButton(
                         onClick = {
@@ -267,62 +275,7 @@ fun NotesPage(onBack: () -> Unit) {
                         .padding(12.dp)
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    // Cabecera de Fotos: una hoja de papel con renglones y un lápiz.
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFFFFCF5))
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                    ) {
-                        Canvas(Modifier.matchParentSize()) {
-                            val step = 22.dp.toPx()
-                            var y = step
-                            while (y < size.height) {
-                                drawLine(
-                                    color = Color(0xFF9FC5E8),
-                                    start = Offset(0f, y),
-                                    end = Offset(size.width, y),
-                                    strokeWidth = 1.dp.toPx(),
-                                )
-                                y += step
-                            }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "Fotos",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color.Black,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Canvas(Modifier.size(30.dp)) {
-                                val w = size.width
-                                val h = size.height
-                                // Cuerpo del lápiz (amarillo), punta de madera y mina.
-                                drawLine(
-                                    color = Color(0xFFFFC107),
-                                    start = Offset(w * 0.22f, h * 0.78f),
-                                    end = Offset(w * 0.80f, h * 0.20f),
-                                    strokeWidth = w * 0.26f,
-                                    cap = StrokeCap.Butt,
-                                )
-                                drawLine(
-                                    color = Color(0xFFF5DEB3),
-                                    start = Offset(w * 0.22f, h * 0.78f),
-                                    end = Offset(w * 0.10f, h * 0.90f),
-                                    strokeWidth = w * 0.26f,
-                                    cap = StrokeCap.Butt,
-                                )
-                                drawLine(
-                                    color = Color(0xFF333333),
-                                    start = Offset(w * 0.10f, h * 0.90f),
-                                    end = Offset(w * 0.04f, h * 0.96f),
-                                    strokeWidth = w * 0.10f,
-                                    cap = StrokeCap.Butt,
-                                )
-                            }
-                        }
-                    }
+                    Text("Fotos", style = MaterialTheme.typography.titleMedium)
                     AppButton(
                         onClick = { takePhoto() },
                         modifier = Modifier.padding(top = 8.dp),
@@ -536,3 +489,49 @@ private fun DrawScope.drawCameraBackground() {
     drawCircle(color = Color(0xFF3D5A80), radius = r * 0.5f, center = lens)
     drawCircle(color = Color(0x66FFFFFF), radius = r * 0.14f, center = Offset(lens.x - r * 0.18f, lens.y - r * 0.18f))
 }
+
+// Papel de cuaderno con un lápiz grande en diagonal: fondo de la tarjeta Recordatorios.
+private fun DrawScope.drawPaperWithPencil() {
+    val w = size.width
+    val h = size.height
+    drawRect(color = Color(0xFFFFFCF5))
+    val step = 26.dp.toPx()
+    var y = step * 2f
+    while (y < h) {
+        drawLine(color = Color(0xFF9FC5E8), start = Offset(0f, y), end = Offset(w, y), strokeWidth = 1.dp.toPx())
+        y += step
+    }
+    drawLine(
+        color = Color(0xFFE57373),
+        start = Offset(40.dp.toPx(), 0f),
+        end = Offset(40.dp.toPx(), h),
+        strokeWidth = 1.dp.toPx(),
+    )
+    // Lápiz grande en diagonal, abajo a la derecha: goma, cuerpo amarillo y punta.
+    val cx = w * 0.72f
+    val cy = h * 0.72f
+    val len = minOf(w, h) * 0.62f
+    val bodyW = len * 0.16f
+    val half = len / 2f
+    rotate(degrees = -45f, pivot = Offset(cx, cy)) {
+        // Punta a la izquierda (abajo a la izquierda al girar), goma a la derecha (arriba).
+        val bodyStart = cx - half + len * 0.18f
+        val bodyEnd = cx + half - len * 0.12f
+        val tip = Path().apply {
+            moveTo(bodyStart, cy - bodyW / 2)
+            lineTo(cx - half, cy)
+            lineTo(bodyStart, cy + bodyW / 2)
+            close()
+        }
+        drawPath(tip, color = Color(0xFFF5DEB3))
+        drawRect(
+            color = Color(0xFFFFC107),
+            topLeft = Offset(bodyStart, cy - bodyW / 2),
+            size = Size(bodyEnd - bodyStart, bodyW),
+        )
+        drawRect(
+            color = Color(0xFFF48FB1),
+            topLeft = Offset(bodyEnd, cy - bodyW / 2),
+            size = Size(cx + half - bodyEnd, bodyW),
+        )
+    }

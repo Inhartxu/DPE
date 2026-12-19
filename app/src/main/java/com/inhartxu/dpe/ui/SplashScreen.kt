@@ -117,8 +117,8 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
             spread.animateTo(1f, tween(1600, easing = FastOutSlowInEasing))
             logoAlpha.animateTo(1f, tween(900))
             delay(1400)
+            // Con Cartas no hay más animación: al acabar las cartas, solo queda la barra de carga.
             introAlpha.animateTo(0f, tween(700))
-            canvasAlpha.animateTo(1f, tween(700))
         }
         val introMs = if (cardsMode) INTRO_MS else 0
         progress.animateTo(1f, tween(SPLASH_DURATION_MS - SPLASH_FADE_MS - introMs, easing = LinearOutSlowInEasing))
