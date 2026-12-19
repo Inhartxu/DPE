@@ -65,6 +65,7 @@ private const val SPLASH_FADE_MS = 500
 // Animaciones de la pantalla de carga, elegibles en Ajustes.
 const val SPLASH_NAVIDAD = 0      // bola de Navidad con nuestro logo, balanceándose
 const val SPLASH_POR_DEFECTO = 1  // nuestro logo girando
+const val SPLASH_CARTAS = 2        // tres cartas con las letras D, P, E, y después el logo
 
 private val INK = Color(0xFF111111) // negro
 
@@ -101,21 +102,26 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
 
     // Barra de carga: se llena durante la carga; después la pantalla se desvanece.
     // Cartas: se abren en abanico, aparece el logo, y luego empieza la barra de carga.
+    // Solo se ve la animación elegida: con Cartas se muestran las cartas; si no, la animación de siempre.
+    val cardsMode = style == SPLASH_CARTAS
     val spread = remember { Animatable(0f) }
     val logoAlpha = remember { Animatable(0f) }
-    val introAlpha = remember { Animatable(1f) }
-    val canvasAlpha = remember { Animatable(0f) }
+    val introAlpha = remember { Animatable(if (cardsMode) 1f else 0f) }
+    val canvasAlpha = remember { Animatable(if (cardsMode) 0f else 1f) }
     val progress = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     val measurer = rememberTextMeasurer()
     LaunchedEffect(Unit) {
-        AppLog.i("APP", "Pantalla de carga mostrada")
-        spread.animateTo(1f, tween(1600, easing = FastOutSlowInEasing))
-        logoAlpha.animateTo(1f, tween(900))
-        delay(1400)
-        introAlpha.animateTo(0f, tween(700))
-        canvasAlpha.animateTo(1f, tween(700))
-        progress.animateTo(1f, tween(SPLASH_DURATION_MS - SPLASH_FADE_MS - INTRO_MS, easing = LinearOutSlowInEasing))
+        AppLog.i("APP", "Pantalla de carga mostrada (animación $style)")
+        if (cardsMode) {
+            spread.animateTo(1f, tween(1600, easing = FastOutSlowInEasing))
+            logoAlpha.animateTo(1f, tween(900))
+            delay(1400)
+            introAlpha.animateTo(0f, tween(700))
+            canvasAlpha.animateTo(1f, tween(700))
+        }
+        val introMs = if (cardsMode) INTRO_MS else 0
+        progress.animateTo(1f, tween(SPLASH_DURATION_MS - SPLASH_FADE_MS - introMs, easing = LinearOutSlowInEasing))
         fade.animateTo(0f, tween(SPLASH_FADE_MS, easing = LinearEasing))
         onFinished()
     }
@@ -129,7 +135,11 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(260.dp, 300.dp), contentAlignment = Alignment.Center) {
-                listOf(Color(0xFFFFCDBF), Color(0xFFD1C4E9), Color(0xFFB2DFDB)).forEachIndexed { i, color ->
+                listOf(
+                    Color(0xFFFFCDBF) to "D",
+                    Color(0xFFD1C4E9) to "P",
+                    Color(0xFFB2DFDB) to "E",
+                ).forEachIndexed { i, (color, letter) ->
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = color,
@@ -140,7 +150,17 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
                                 rotationZ = (i - 1) * 24f * spread.value
                                 translationX = (i - 1) * 60.dp.toPx() * spread.value
                             },
-                    ) {}
+                    ) {
+                        // La letra del logo va escrita en cada carta.
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                letter,
+                                style = MaterialTheme.typography.displayLarge,
+                                fontWeight = FontWeight.Black,
+                                color = INK,
+                            )
+                        }
+                    }
                 }
             }
             DpeLogo(

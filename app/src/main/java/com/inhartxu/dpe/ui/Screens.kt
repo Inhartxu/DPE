@@ -1745,6 +1745,7 @@ fun SettingsScreen(
         listOf(
             "Navidad" to SPLASH_NAVIDAD,
             "Por defecto" to SPLASH_POR_DEFECTO,
+            "Cartas" to SPLASH_CARTAS,
         ).forEach { (label, value) ->
             AppButton(
                 onClick = {

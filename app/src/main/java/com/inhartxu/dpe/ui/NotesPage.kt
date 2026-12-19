@@ -248,11 +248,11 @@ fun NotesPage(onBack: () -> Unit) {
             }
 
             // Abajo: fotos guardadas dentro de la app, en cuadrícula de tres por fila.
+            // Sin fondo: solo se ve la cámara.
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = notesCardColor,
+                color = Color.Transparent,
                 contentColor = notesContentColor,
-                tonalElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
                 // Fondo: una cámara de fotos dibujada detrás de las fotos.
