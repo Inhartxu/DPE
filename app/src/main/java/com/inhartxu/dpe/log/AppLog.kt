@@ -1,7 +1,9 @@
 package com.inhartxu.dpe.log
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
+import com.inhartxu.dpe.BuildConfig
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -15,10 +17,12 @@ object AppLog {
 
     private var file: File? = null
     private var csvFile: File? = null
+    private var appContext: Context? = null
     private val lock = Any()
     private val timeFormat = SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault())
 
     fun init(context: Context) {
+        appContext = context.applicationContext
         val dir = File(context.filesDir, "logs").apply { mkdirs() }
         file = File(dir, "dpe.log")
         csvFile = File(dir, "dpe.csv")
@@ -30,7 +34,7 @@ object AppLog {
             previous?.uncaughtException(thread, throwable)
         }
 
-        i("APP", "DPE iniciada")
+        i("APP", "DPE iniciada · versión ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} · ${Build.MODEL}")
     }
 
     fun i(tag: String, message: String) = write("I", tag, message, null)
@@ -82,6 +86,8 @@ object AppLog {
                 if (!csv.exists()) csv.writeText("fecha,nivel,etiqueta,mensaje\n")
                 csv.appendText(csvLine(now, level, tag, message, throwable) + "\n")
             }
+            // Copia en la carpeta Descargas, para revisarla aunque la app no cargue.
+            appContext?.let { DownloadsLog.append(it, line.trimEnd()) }
         }
     }
 }

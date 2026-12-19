@@ -1,5 +1,10 @@
 package com.inhartxu.dpe.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.size
+import kotlinx.coroutines.delay
+import com.inhartxu.dpe.log.AppLog
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -50,7 +55,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 // Cuánto dura la pantalla de carga antes de entrar en la app.
-const val SPLASH_DURATION_MS = 5000
+const val SPLASH_DURATION_MS = 9000
+
+// Tiempo de la animación de las cartas y el logo, antes de la barra de carga.
+private const val INTRO_MS = 4600
 // Último tramo: la pantalla se desvanece despacio para entrar en la app.
 private const val SPLASH_FADE_MS = 500
 
@@ -92,17 +100,58 @@ fun SplashScreen(style: Int, onFinished: () -> Unit) {
     )
 
     // Barra de carga: se llena durante la carga; después la pantalla se desvanece.
+    // Cartas: se abren en abanico, aparece el logo, y luego empieza la barra de carga.
+    val spread = remember { Animatable(0f) }
+    val logoAlpha = remember { Animatable(0f) }
+    val introAlpha = remember { Animatable(1f) }
+    val canvasAlpha = remember { Animatable(0f) }
     val progress = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     val measurer = rememberTextMeasurer()
     LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(SPLASH_DURATION_MS - SPLASH_FADE_MS, easing = LinearOutSlowInEasing))
+        AppLog.i("APP", "Pantalla de carga mostrada")
+        spread.animateTo(1f, tween(1600, easing = FastOutSlowInEasing))
+        logoAlpha.animateTo(1f, tween(900))
+        delay(1400)
+        introAlpha.animateTo(0f, tween(700))
+        canvasAlpha.animateTo(1f, tween(700))
+        progress.animateTo(1f, tween(SPLASH_DURATION_MS - SPLASH_FADE_MS - INTRO_MS, easing = LinearOutSlowInEasing))
         fade.animateTo(0f, tween(SPLASH_FADE_MS, easing = LinearEasing))
         onFinished()
     }
 
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
+        // Tres cartas en abanico y el logo debajo.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = introAlpha.value * fade.value },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(260.dp, 300.dp), contentAlignment = Alignment.Center) {
+                listOf(Color(0xFFFFCDBF), Color(0xFFD1C4E9), Color(0xFFB2DFDB)).forEachIndexed { i, color ->
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = color,
+                        border = BorderStroke(2.dp, INK),
+                        modifier = Modifier
+                            .size(150.dp, 210.dp)
+                            .graphicsLayer {
+                                rotationZ = (i - 1) * 24f * spread.value
+                                translationX = (i - 1) * 60.dp.toPx() * spread.value
+                            },
+                    ) {}
+                }
+            }
+            DpeLogo(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 180.dp)
+                    .graphicsLayer { alpha = logoAlpha.value },
+            )
+        }
+
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value * canvasAlpha.value }) {
             when (style) {
                 SPLASH_POR_DEFECTO -> drawSpinningSeal(phase, measurer)
                 else -> drawPendulumBall(progress.value, measurer)

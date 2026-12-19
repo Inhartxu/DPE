@@ -1,5 +1,6 @@
 package com.inhartxu.dpe
 
+import com.inhartxu.dpe.ui.HelpScreen
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -74,6 +75,7 @@ sealed interface Screen {
     data object Settings : Screen
     data object Logs : Screen
     data object About : Screen
+    data object Help : Screen
     data object ApiKey : Screen
 }
 
@@ -186,6 +188,9 @@ private fun AppScreens(
     // Al abrir la app, busca una versión nueva en GitHub.
     UpdateCheck()
 
+    // Queda constancia en el registro de que la pantalla principal ha cargado.
+    LaunchedEffect(Unit) { AppLog.i("APP", "Pantalla principal cargada") }
+
     when (val s = screen) {
         Screen.Subjects -> SubjectsScreen(
             dao = dao,
@@ -213,10 +218,12 @@ private fun AppScreens(
             onBack = { screen = Screen.Subjects },
             onLogs = { screen = Screen.Logs },
             onAbout = { screen = Screen.About },
+            onHelp = { screen = Screen.Help },
             onApiKey = { screen = Screen.ApiKey },
         )
         Screen.Logs -> LogsScreen(onBack = { screen = Screen.Settings })
         Screen.About -> AboutScreen(onBack = { screen = Screen.Settings })
+        Screen.Help -> HelpScreen(onBack = { screen = Screen.Settings })
         Screen.ApiKey -> ApiKeyScreen(keys = keys, onBack = { screen = Screen.Settings })
     }
 }

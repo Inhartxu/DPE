@@ -1688,6 +1688,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onLogs: () -> Unit,
     onAbout: () -> Unit,
+    onHelp: () -> Unit,
     onApiKey: () -> Unit,
 ) {
     var message by remember { mutableStateOf<String?>(null) }
@@ -1800,6 +1801,7 @@ fun SettingsScreen(
             onReset = { onThemeChange(ThemeSettings()) },
         )
 
-        AppButton(onClick = onAbout, modifier = Modifier.padding(top = 24.dp)) { Text("Acerca de") }
+        AppButton(onClick = onHelp, modifier = Modifier.padding(top = 24.dp)) { Text("Ayuda") }
+        AppButton(onClick = onAbout, modifier = Modifier.padding(top = 12.dp)) { Text("Acerca de") }
     }
 }

@@ -61,10 +61,13 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "DPE-${RELEASE_TAG}.apk"
           # Copia con nombre fijo: el QR apunta siempre a DPE.apk de la última release.
           cp app/build/outputs/apk/release/app-release.apk DPE.apk
+          # Qué cambia: el mensaje del último commit (sin las líneas de atribución).
+          NOTES="$(git log -1 --format=%b | grep -v -E '^(Co-Authored-By|Claude-Session):' || true)"
+          [ -z "$NOTES" ] && NOTES="Mejoras y correcciones."
           gh release create "$RELEASE_TAG" "DPE-${RELEASE_TAG}.apk" DPE.apk \
             --target "$GITHUB_SHA" \
             --title "DPE $RELEASE_TAG" \
-            --generate-notes
+            --notes "$NOTES"
 
       - name: Borrar la clave temporal
         if: always()

@@ -61,7 +61,8 @@ object Updater {
     }
 
     // Descarga el APK en la caché de la app y lanza el instalador de Android.
-    suspend fun downloadAndInstall(context: Context, release: ReleaseInfo) = withContext(Dispatchers.IO) {
+    // onProgress recibe un valor de 0 a 1 mientras se descarga (solo si el servidor indica el tamaño).
+    suspend fun downloadAndInstall(context: Context, release: ReleaseInfo, onProgress: (Float) -> Unit = {}) = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         val apkFile = File(dir, "DPE-${release.version}.apk")
 
@@ -71,7 +72,21 @@ object Updater {
                 AppLog.e("UPDATE", "Descarga fallida: código ${response.code}")
                 error("No se pudo descargar la actualización (${response.code})")
             }
-            apkFile.outputStream().use { out -> response.body!!.byteStream().copyTo(out) }
+            val body = response.body!!
+            val total = body.contentLength()
+            var done = 0L
+            body.byteStream().use { input ->
+                apkFile.outputStream().use { out ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        out.write(buffer, 0, read)
+                        done += read
+                        if (total > 0) onProgress(done.toFloat() / total)
+                    }
+                }
+            }
         }
 
         withContext(Dispatchers.Main) { openInstaller(context, apkFile) }

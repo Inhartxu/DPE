@@ -5,9 +5,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +32,8 @@ fun UpdateCheck() {
     var release by remember { mutableStateOf<ReleaseInfo?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Progreso de la descarga: de 0 a 1, o -1 si aún no se sabe.
+    var progress by remember { mutableStateOf(-1f) }
 
     // Si no hay conexión o GitHub no responde, simplemente no mostramos nada.
     LaunchedEffect(Unit) {
@@ -45,9 +51,19 @@ fun UpdateCheck() {
             title = { Text("Nueva versión ${info.version}") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(info.notes)
+                    Text("Qué cambia:", style = MaterialTheme.typography.titleSmall)
+                    Text(info.notes, modifier = Modifier.padding(top = 4.dp))
                     error?.let { Text("Error: $it", Modifier) }
-                    if (busy) CircularProgressIndicator(Modifier)
+                    if (busy) {
+                        if (progress >= 0f) {
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            )
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -56,9 +72,12 @@ fun UpdateCheck() {
                     onClick = {
                         busy = true
                         error = null
+                        progress = -1f
                         scope.launch {
                             try {
-                                Updater.downloadAndInstall(context, info)
+                                Updater.downloadAndInstall(context, info) { p ->
+                                    scope.launch { progress = p }
+                                }
                                 release = null
                             } catch (e: Exception) {
                                 AppLog.e("UPDATE", "Fallo al actualizar: ${e.message}", e)
