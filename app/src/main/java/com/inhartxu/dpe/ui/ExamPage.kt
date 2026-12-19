@@ -94,12 +94,9 @@ fun ExamPage(keys: ApiKeyStore) {
             modifier = Modifier.padding(top = 4.dp),
         )
 
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        ) {
-            Column(Modifier.padding(16.dp)) {
+        // Tarjeta de la nota: con aspecto de hoja de examen.
+        ExamPaper(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+            Column(Modifier.padding(0.dp)) {
                 TextField(
                     value = grade,
                     onValueChange = { grade = it },

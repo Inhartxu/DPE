@@ -54,8 +54,10 @@ fun AlbumsSection(albums: List<Album>, onOpen: (Album) -> Unit, onCreate: (Strin
     var showCreate by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
 
+    // Todo el bloque de álbumes va sobre un cuaderno abierto con anillas.
+    NotebookSpread(Modifier.fillMaxWidth().padding(top = 24.dp)) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 24.dp),
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("Álbumes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -105,6 +107,7 @@ fun AlbumsSection(albums: List<Album>, onOpen: (Album) -> Unit, onCreate: (Strin
                 TextButton(onClick = { showCreate = false }) { Text("Cancelar") }
             },
         )
+    }
     }
 }
 
