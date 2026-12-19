@@ -535,3 +535,4 @@ private fun DrawScope.drawPaperWithPencil() {
             size = Size(cx + half - bodyEnd, bodyW),
         )
     }
+}
